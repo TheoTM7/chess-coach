@@ -156,6 +156,38 @@
   .cls-good{background:var(--good)} .cls-great{background:var(--great)}
   .cls-inaccuracy{background:var(--inacc)} .cls-mistake{background:var(--mistake)} .cls-blunder{background:var(--blunder)}
   .game-item{width:100%;text-align:left;margin-bottom:6px}
+  .games-list{margin-top:10px}
+  .game-item .res{float:right;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px}
+  .res.win{background:rgba(127,201,127,.25)} .res.loss{background:rgba(229,83,75,.22)} .res.draw{background:var(--panel)}
+  .nav-row{display:flex;align-items:center;gap:8px}
+  .nav-row button{flex:0 0 52px;min-height:44px;font-size:18px}
+  .rev-head{flex:1;text-align:center;font-weight:800;font-size:17px}
+  .rev-head small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+  #revDetail{margin-top:8px}
+  #revDetail p{margin:6px 0;font-size:14px;line-height:1.5}
+  .why{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+  .why h4{margin:0 0 4px;font-size:13px;color:var(--muted)}
+  body.mode-review .board{touch-action:pan-y pinch-zoom}
+  .why .line{font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+  .why .line b{color:var(--ink)}
+  .why button{margin-top:6px;min-height:36px;padding:6px 12px}
+  .sum-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .small-btn{min-height:32px;padding:4px 10px;font-size:13px;flex:0 0 auto}
+  .ended{font-size:13px;color:var(--muted);margin:2px 0 8px}
+  .mini-stats{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .mini-stats span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+  .mini-stats b{font-variant-numeric:tabular-nums}
+  #evalGraph{cursor:pointer;touch-action:manipulation;margin-top:4px}
+  .key-moments{display:flex;flex-direction:column;gap:6px}
+  .key-moments button{display:flex;align-items:center;gap:8px;text-align:left;font-weight:600}
+  .key-moments button small{color:var(--muted);font-weight:400;margin-left:auto}
+  .badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;color:#1b1b1b;vertical-align:middle}
+  .badge.cls-book{background:#b8a98c}
+  .cls-book{background:#b8a98c}
+  .line-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .line-bar .moves-txt{flex:1 1 100%;font-size:13px}
+  .line-bar .moves-txt span{padding:1px 3px;border-radius:4px}
+  .line-bar .moves-txt span.cur{background:var(--accent);color:var(--accent-ink);font-weight:700}
   .game-item small{display:block;color:var(--muted);font-weight:400}
   progress{width:100%;height:14px;accent-color:var(--accent)}
   .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
@@ -311,40 +343,50 @@
 
       <!-- REVIEW -->
       <div id="view-review" class="hidden">
-        <div class="panel">
-          <h2>Import a finished game</h2>
+        <div class="panel" id="importPanel">
+          <h2>Review a game</h2>
           <label for="ccUser">Chess.com username</label>
           <div class="row">
             <div><input type="text" id="ccUser" value="theo_tm" autocomplete="off" spellcheck="false"></div>
-            <div class="shrink"><button class="primary" id="fetchGamesBtn">Fetch games</button></div>
+            <div class="shrink"><button class="primary" id="fetchGamesBtn">Show my games</button></div>
           </div>
-          <div id="gamesList" style="margin-top:10px"></div>
-          <h3>…or paste a PGN</h3>
-          <textarea id="pgnInput" placeholder="1. e4 e5 2. Nf3 Nc6 …" spellcheck="false"></textarea>
-          <div class="row" style="margin-top:8px">
-            <div><label for="reviewAs">Review as</label>
-              <select id="reviewAs"><option value="auto">Auto (match username)</option><option value="w">White</option><option value="b">Black</option><option value="both">Both sides</option></select></div>
-            <div class="shrink" style="align-self:end"><button id="sampleBtn">Sample game</button></div>
-            <div class="shrink" style="align-self:end"><button class="primary" id="analyzeBtn">Analyze</button></div>
-          </div>
+          <div id="gamesList" class="games-list"></div>
+          <details id="pasteBox" style="margin-top:10px">
+            <summary>Paste a game (PGN) instead</summary>
+            <textarea id="pgnInput" placeholder="1. e4 e5 2. Nf3 Nc6 …" spellcheck="false"></textarea>
+            <div class="row" style="margin-top:8px">
+              <div><label for="reviewAs">Review as</label>
+                <select id="reviewAs"><option value="auto">Auto (match username)</option><option value="w">White</option><option value="b">Black</option><option value="both">Both sides</option></select></div>
+              <div class="shrink" style="align-self:end"><button id="sampleBtn">Sample game</button></div>
+              <div class="shrink" style="align-self:end"><button class="primary" id="analyzeBtn">Analyze</button></div>
+            </div>
+          </details>
           <div id="reviewStatus" class="muted" style="margin-top:8px" aria-live="polite"></div>
           <progress id="reviewProgress" class="hidden" value="0" max="100"></progress>
         </div>
 
-        <div class="panel hidden" id="reviewSummaryPanel">
-          <h2>Summary</h2>
-          <div id="reviewSummary"></div>
-          <svg id="evalGraph" viewBox="0 0 320 90" width="100%" height="90" role="img" aria-label="Evaluation graph"></svg>
-          <div class="btn-row">
-            <button id="revPrev">◀ Prev</button>
-            <button id="revNext">Next ▶</button>
-            <button id="revRetry" class="primary">Retry this blunder</button>
+        <div class="panel verdict hidden" id="moveCard">
+          <div class="nav-row">
+            <button id="revPrev" aria-label="Previous move">◀</button>
+            <div id="revHead" class="rev-head"></div>
+            <button id="revNext" aria-label="Next move">▶</button>
           </div>
-          <div id="revDetail" style="margin-top:10px" aria-live="polite"></div>
+          <div id="revDetail" aria-live="polite"></div>
+        </div>
+
+        <div class="panel hidden" id="reviewSummaryPanel">
+          <div class="sum-head">
+            <div id="reviewSummary"></div>
+            <button id="changeGameBtn" class="ghost small-btn">Change game</button>
+          </div>
+          <svg id="evalGraph" viewBox="0 0 320 90" width="100%" height="90" role="img" aria-label="Evaluation graph — tap to jump to a move"></svg>
+          <div id="deepStatus" class="muted" aria-live="polite"></div>
+          <h3>Key moments</h3>
+          <div id="keyMoments" class="key-moments"></div>
         </div>
 
         <div class="panel hidden" id="reviewMovesPanel">
-          <h2>Moves</h2>
+          <h2>All moves</h2>
           <div class="review-moves" id="reviewMoves"></div>
         </div>
       </div>
@@ -583,6 +625,13 @@ function detectMotifs(fenBefore, move){
       return t && t.color===enemy && (t.type==="k" || VALUES[t.type]>=300);
     });
     var givesCheck = chess.in_check();
+    var nonKingHits = hits.filter(function(sq){ return map[sq].type!=="k"; });
+    // A "fork" that can simply be taken (by a cheaper piece, or for free) is not a fork.
+    var takers = (atk[mv.to]||[]).filter(function(a){ return a.color===enemy; });
+    var guards = (atk[mv.to]||[]).filter(function(a){ return a.color===mover; });
+    var capturable = takers.some(function(a){ return a.type!=="k" && VALUES[a.type] < VALUES[movedPiece.type]; }) ||
+      (takers.length && !guards.length);
+    if (capturable){ hits = []; nonKingHits = []; }
     if (hits.length>=2){
       var isFork = movedPiece.type==="n" || movedPiece.type==="p" || movedPiece.type==="q";
       motifs.push({name: isFork ? (NAMES[movedPiece.type]+" fork") : "double attack",
@@ -590,11 +639,12 @@ function detectMotifs(fenBefore, move){
         detail: applied.san + " attacks " + hits.map(function(sq){
             return "the " + NAMES[map[sq].type] + " on " + sq; }).join(" and ") + " at the same time.",
         targets:hits});
-    } else if (givesCheck && hits.length===1){
+    }
+    if (hits.length<2 && givesCheck && nonKingHits.length===1){
       motifs.push({name:"double attack", label:"Double attack",
-        detail: applied.san + " gives check and attacks the " + NAMES[map[hits[0]].type] +
-          " on " + hits[0] + " — they can't answer both.",
-        targets:hits});
+        detail: applied.san + " gives check and attacks the " + NAMES[map[nonKingHits[0]].type] +
+          " on " + nonKingHits[0] + " — they can't answer both.",
+        targets:nonKingHits});
     }
   }
 
@@ -616,7 +666,8 @@ function detectMotifs(fenBefore, move){
           first = {sq:sq, pc:pc};
         } else {
           if (pc.color===enemy){
-            if (pc.type==="k" || VALUES[pc.type] > VALUES[first.pc.type]){
+            if ((pc.type==="k" || VALUES[pc.type] > VALUES[first.pc.type]) &&
+                (first.pc.type!=="p" || pc.type==="k" || pc.type==="q")){
               motifs.push({name:"pin", label: pc.type==="k" ? "Pin (to the king)" : "Pin",
                 detail: applied.san + " pins the " + NAMES[first.pc.type] + " on " + first.sq +
                   " to the " + NAMES[pc.type] + " on " + sq + " — it can't move without losing the bigger piece.",
@@ -660,7 +711,7 @@ function detectMotifs(fenBefore, move){
   if (capturedBefore && capturedBefore.color===enemy){
     var guarded = attacksFrom(mapBefore, mv.to).filter(function(sq){
       var t = mapBefore[sq];
-      return t && t.color===enemy && sq!==mv.to && VALUES[t.type]>=300;
+      return t && t.color===enemy && sq!==mv.to && t.type!=="k" && VALUES[t.type]>=300;
     });
     var nowLoose = hangingPieces(map, atk, enemy).filter(function(h){
       return guarded.indexOf(h.square)>=0;
@@ -932,7 +983,10 @@ function parseSfResult(fen, bestUci, infoLine){
     var mv = chess.move({from:bestUci.slice(0,2), to:bestUci.slice(2,4), promotion:bestUci[4]||"q"});
     if (mv) bestSan = mv.san;
   }
-  return {cpWhite:cp, mateWhite:mate,
+  var pv = [];
+  if (infoLine && infoLine.indexOf(" pv ")>0) pv = infoLine.split(" pv ")[1].trim().split(/\s+/).slice(0,10);
+  if (bestUci && bestUci!=="(none)" && pv[0]!==bestUci) pv = [bestUci];
+  return {cpWhite:cp, mateWhite:mate, pv:pv,
     bestUci:(bestUci && bestUci!=="(none)") ? bestUci : null,
     bestSan:bestSan, engine:"stockfish"};
 }
@@ -992,13 +1046,6 @@ function analyzePosition(fen, opts){
 }
 // loss in centipawns from the mover's perspective; label thresholds tuned
 // for sub-1500 learning (a pawn = mistake, two pawns = blunder).
-function classifyLoss(lossCp, playedBest){
-  if (playedBest && lossCp<=30) return "good";
-  if (lossCp<=50) return "good";
-  if (lossCp<=110) return "inaccuracy";
-  if (lossCp<=220) return "mistake";
-  return "blunder";
-}
 function winPercent(cpForMover){
   return 50 + 50 * (2/(1+Math.exp(-0.00368208*clamp(cpForMover,-1500,1500))) - 1);
 }
@@ -1298,6 +1345,8 @@ function warnIfHanging(){
 /* ---------- pointer input: tap or drag ---------- */
 var drag = null; // {from, pointerId, x0, y0, active, ghost, over, handledOnDown}
 function canPickUp(chess, pc){
+  if (mode==="review") return !!(review && review.find && !review.find.checking &&
+    pc.color===review.find.color && chess.turn()===review.find.color);
   return mode!=="review" && (phase==="user" || phase==="puzzle") && !pendingPromo &&
     pc.color===userColor && chess.turn()===userColor;
 }
@@ -1365,6 +1414,11 @@ function initBoardPointer(){
       // Dropped: try the move; anything else snaps back with the piece still selected.
       if (sq && sq!==d.from && legalTargets.some(function(m){ return m.to===sq; })) onSquareTap(sq);
       else render();
+    } else if (!d.handledOnDown && mode==="review" && review && review.ready && !review.find &&
+               Math.abs(e.clientX-d.x0) > 40 && Math.abs(e.clientX-d.x0) > Math.abs(e.clientY-d.y0)){
+      // Swipe on the board in review: left = next move, right = previous.
+      if (review.line) lineStep(review.line.step + (e.clientX<d.x0 ? 1 : -1));
+      else showReviewMove(review.cursor + (e.clientX<d.x0 ? 1 : -1));
     } else if (!d.handledOnDown && sq){
       onSquareTap(sq);
     }
@@ -1374,6 +1428,7 @@ function initBoardPointer(){
   });
 }
 function onSquareTap(sq){
+  if (mode==="review" && review && review.find){ reviewFindTap(sq); return; }
   if (mode==="review"){
     if (settings.layers.vision){ visionSquare = sq; render(); updateVisionInfo(); }
     return;
@@ -1442,7 +1497,7 @@ function judgeUserMove(fenBefore, mv, pre, after){
   // just noise between two short searches (it used to say "Inaccuracy … best was e4").
   if (playedBest) cpAfter = Math.max(cpAfter, cpBefore);
   var loss = Math.max(0, cpBefore - cpAfter);
-  var cls = classifyLoss(loss, playedBest);
+  var cls = classifyMove(cpBefore, cpAfter, playedBest);
   var motifsPlayed = detectMotifs(fenBefore, mv);
   var motifBest = pre.bestUci ? detectMotifs(fenBefore, pre.bestUci) : [];
   var map = boardMap(game), atk = attackMap(map);
@@ -1712,14 +1767,20 @@ function fetchChessComGames(){
     .then(function(data){
       var games = (data.games || []).slice().reverse().slice(0,20);
       if (!games.length){ $("reviewStatus").textContent = "No finished games in the latest month for that account yet."; return; }
-      $("reviewStatus").textContent = "Pick a game to analyze (most recent first):";
+      games = games.filter(function(g){ return (g.rules||"chess")==="chess"; });
+      $("reviewStatus").textContent = "Pick a game to review (most recent first):";
       games.forEach(function(g){
         var btn = document.createElement("button");
         btn.className = "game-item";
-        var date = g.end_time ? new Date(g.end_time*1000).toISOString().slice(0,10) : "";
-        btn.innerHTML = "<b>" + escHtml(g.white.username) + "</b> vs <b>" + escHtml(g.black.username) + "</b> · " +
-          (g.white.result==="win" ? "1-0" : g.black.result==="win" ? "0-1" : "½-½") +
-          "<small>" + date + " · " + escHtml(g.time_class||"") + " · " + escHtml(g.rules||"chess") + "</small>";
+        var date = g.end_time ? new Date(g.end_time*1000).toLocaleDateString(undefined,{month:"short",day:"numeric"}) : "";
+        var meW = (g.white.username||"").toLowerCase()===user, meB = (g.black.username||"").toLowerCase()===user;
+        var me = meW ? g.white : meB ? g.black : null, them = meW ? g.black : meB ? g.white : null;
+        var res = me ? (me.result==="win" ? "win" : (them.result==="win" ? "loss" : "draw")) : "";
+        btn.innerHTML = (me
+            ? "vs <b>" + escHtml(them.username) + "</b> (" + escHtml(String(them.rating||"")) + ")" +
+              "<span class=\"res " + res + "\">" + {win:"Won",loss:"Lost",draw:"Draw"}[res] + "</span>"
+            : "<b>" + escHtml(g.white.username) + "</b> vs <b>" + escHtml(g.black.username) + "</b>") +
+          "<small>" + date + " · " + escHtml(g.time_class||"") + (me ? " · you played " + (meW?"White":"Black") : "") + "</small>";
         btn.addEventListener("click", function(){
           $("pgnInput").value = g.pgn || "";
           analyzeReview(g.pgn || "");
@@ -1752,12 +1813,262 @@ function parsePgn(pgn){
   return {headers:headers, moves:moves, finalFen:replay.fen()};
 }
 
+/* ---------- opening book (common lines; moves here are never flagged) ---------- */
+var BOOK_LINES = [
+  "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O",
+  "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6",
+  "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O",
+  "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6",
+  "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5",
+  "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O",
+  "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6",
+  "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6",
+  "e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O",
+  "e4 e5 Nf3 Nc6 Nc3 Nf6 d4 exd4 Nxd4 Bb4",
+  "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5",
+  "e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7",
+  "e4 e5 Nc3 Nf6 Bc4 Nc6 d3 Bc5",
+  "e4 e5 Nc3 Nc6 Bc4 Nf6 d3 Bc5",
+  "e4 e5 Bc4 Nf6 d3 c6 Nf3 d5",
+  "e4 e5 f4 exf4 Nf3 g5",
+  "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5",
+  "e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6",
+  "e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3 Qc7",
+  "e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6",
+  "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 Nc6",
+  "e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7",
+  "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6",
+  "e4 e6 d4 d5 exd5 exd5 Nf3 Nf6",
+  "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6",
+  "e4 c6 d4 d5 e5 Bf5 Nf3 e6",
+  "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6",
+  "e4 d6 d4 Nf6 Nc3 g6 Nf3 Bg7 Be2 O-O",
+  "e4 g6 d4 Bg7 Nc3 d6 Nf3 Nf6",
+  "e4 Nf6 e5 Nd5 d4 d6 Nf3 Bg4",
+  "e4 Nc6 d4 d5 Nc3 dxe4 d5 Ne5",
+  "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6",
+  "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5",
+  "d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5",
+  "d4 d5 Nf3 Nf6 Bf4 e6 e3 c5 c3 Nc6",
+  "d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6",
+  "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6",
+  "d4 d5 e3 Nf6 Nf3 e6 Bd3 c5 c3 Nc6",
+  "d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5",
+  "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5",
+  "d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7",
+  "d4 Nf6 c4 e6 Nf3 b6 g3 Ba6",
+  "d4 Nf6 Nf3 g6 Bf4 Bg7 e3 O-O",
+  "d4 Nf6 Bf4 d5 e3 e6 Nf3 c5",
+  "d4 f5 g3 Nf6 Bg2 g6 Nf3 Bg7",
+  "c4 e5 Nc3 Nf6 g3 d5 cxd5 Nxd5 Bg2 Nb6",
+  "c4 Nf6 Nc3 e6 Nf3 d5 d4 Be7",
+  "c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7",
+  "Nf3 d5 g3 Nf6 Bg2 c6 O-O Bg4",
+  "Nf3 Nf6 c4 g6 Nc3 Bg7 e4 d6"
+];
+var bookKeys = null;
+function posKey(fen){ return fen.split(" ").slice(0,4).join(" "); }
+function buildBook(){
+  bookKeys = {};
+  BOOK_LINES.forEach(function(line){
+    var c = new Chess();
+    line.split(" ").forEach(function(san){
+      if (c.move(san)) bookKeys[posKey(c.fen())] = 1;
+    });
+  });
+}
+function isBookPosition(fen){
+  if (!bookKeys) buildBook();
+  return !!bookKeys[posKey(fen)];
+}
+
+/* ---------- classification by winning chances ---------- */
+// Losing the same number of pawns matters less when you're already far ahead or behind,
+// so judge by the drop in winning chances (0–100), not raw centipawns.
+function classifyMove(cpBefore, cpAfter, playedBest){
+  if (playedBest) return "good";
+  var drop = winPercent(cpBefore) - winPercent(cpAfter);
+  if (drop < 6) return "good";
+  if (drop < 12) return "inaccuracy";
+  if (drop < 20) return "mistake";
+  return "blunder";
+}
+var CLS_LABEL = {book:"Book", great:"Great", good:"Good", inaccuracy:"Inaccuracy", mistake:"Mistake", blunder:"Blunder"};
+
+/* ---------- line helpers for explanations ---------- */
+function materialOf(chess, color){
+  var sum = 0;
+  chess.board().forEach(function(row){ row.forEach(function(pc){
+    if (pc && pc.color===color && pc.type!=="k") sum += VALUES[pc.type];
+  }); });
+  return sum;
+}
+function balanceFor(chess, color){ return materialOf(chess, color) - materialOf(chess, opp(color)); }
+// Play UCI moves from a FEN; returns {moves:[verbose], fens:[after each], chess}
+function playLine(fen, ucis, maxPly){
+  var c = new Chess(fen), out = {moves:[], fens:[], start:fen};
+  (ucis||[]).slice(0, maxPly||8).some(function(u){
+    var mv = c.move({from:u.slice(0,2), to:u.slice(2,4), promotion:u[4]||"q"});
+    if (!mv) return true;
+    out.moves.push(mv); out.fens.push(c.fen());
+    return false;
+  });
+  out.chess = c;
+  return out;
+}
+function lineText(fen, moves){
+  var c = new Chess(fen), num = parseInt(fen.split(" ")[5],10)||1, turn = fen.split(" ")[1];
+  return moves.map(function(mv, i){
+    var s = "";
+    if (turn==="w") s = num + ". ";
+    else if (i===0) s = num + "… ";
+    s += mv.san;
+    if (turn==="b") num++;
+    turn = opp(turn);
+    return s;
+  });
+}
+// Explanations talk to the reviewed player ("your knight"); other moves read neutrally.
+var explainMine = true;
+function pieceWord(t){ return t==="p" ? "a pawn" : (explainMine ? "your " : "the ") + NAMES[t]; }
+function theirWord(t){ return t==="p" ? "a pawn" : (explainMine ? "their " : "the opponent's ") + NAMES[t]; }
+function motifPhrase(mo){
+  var n = mo.name;
+  if (n==="checkmate" || n==="back-rank mate") return n;
+  if (n==="removing the defender") return "a case of removing the defender";
+  if (n==="hanging piece") return "a free piece";
+  return "a " + n;
+}
+var STRONG_MOTIFS = ["knight fork","pawn fork","queen fork","double attack","pin","skewer","discovered attack",
+  "removing the defender","checkmate","back-rank mate"];
+function pawnsWord(cp){
+  var p = Math.round(cp/100);
+  if (p<=1) return "about a pawn";
+  return "about " + p + " pawns";
+}
+// Name a material swing: "the rook" if it matches one piece, else "about N pawns of material".
+function materialName(cp, wordFn){
+  var best = null;
+  ["q","r","b","n","p"].forEach(function(t){
+    if (Math.abs(cp - VALUES[t]) <= 70 && !best) best = t;
+  });
+  if (best==="b" || best==="n") best = Math.abs(cp-VALUES.n) < Math.abs(cp-VALUES.b) ? "n" : "b";
+  if (best && cp>=290 && cp<=340) return wordFn("b").replace("bishop","minor piece");
+  return best ? wordFn(best) : pawnsWord(cp) + " of material";
+}
+function mateFor(res, color){
+  // positive N = `color` mates in N; negative = gets mated in N; 0 = none
+  if (!res || !res.mateWhite) return 0;
+  return color==="w" ? res.mateWhite : -res.mateWhite;
+}
+// Biggest single material swing in a line, from `color`'s point of view.
+function summarizeMaterial(line, color, startFen){
+  var c0 = new Chess(startFen);
+  var start = balanceFor(c0, color), end = start, firstLoss = null, firstGain = null;
+  line.moves.forEach(function(mv, i){
+    if (mv.captured){
+      if (mv.color!==color && !firstLoss) firstLoss = {mv:mv, ply:i};
+      if (mv.color===color && !firstGain) firstGain = {mv:mv, ply:i};
+    }
+  });
+  if (line.fens.length) end = balanceFor(new Chess(line.fens[line.fens.length-1]), color);
+  return {delta:end-start, firstLoss:firstLoss, firstGain:firstGain};
+}
+
+// Why the played move was bad. Returns {text, line:{fen, ucis}} or null.
+function explainPlayed(m, pre, after, bestWhy){
+  var mover = m.color, reply = after && after.pv && after.pv[0];
+  if (!reply) return null;
+  var line = playLine(m.fenAfter, after.pv, 6);
+  if (!line.moves.length) return null;
+  var r = line.moves[0], text;
+  var mate = mateFor(after, opp(mover));
+  var mat = summarizeMaterial(line, mover, m.fenBefore);
+  // Material the played move itself grabbed (so "you took a pawn but lose a knight" reads right).
+  var grabbed = m.capturedType ? VALUES[m.capturedType] : 0;
+  var replyMotifs = detectMotifs(m.fenAfter, r).filter(function(x){ return x.name!=="hanging piece"; });
+  var hung = (m.hangingAfter||[])[0];
+  if (mate > 0){
+    text = "This allows a forced checkmate" + (mate>1 ? " in " + mate : "") + ", starting with <b>" + r.san + "</b>.";
+  } else if (r.captured && hung && hung.square===r.to){
+    text = "It leaves " + pieceWord(hung.type) + " on " + hung.square + " undefended, and <b>" + r.san +
+      "</b> just takes it.";
+  } else if (replyMotifs.length){
+    text = "It allows <b>" + r.san + "</b>, " + motifPhrase(replyMotifs[0]) + ": " + replyMotifs[0].detail;
+  } else if (mat.delta + grabbed <= -80 || mat.delta <= -80){
+    text = (grabbed ? (explainMine ? "You win " : "It wins ") + theirWord(m.capturedType) + ", but " : "") +
+      "after <b>" + r.san + "</b> " + (explainMine ? "you end up" : "it ends up") + " losing " +
+      materialName(-mat.delta, pieceWord) + ".";
+  } else if (r.flags.indexOf("c")<0 && new Chess(line.fens[0]).in_check()){
+    text = "It lets them attack " + (explainMine ? "your" : "the") + " king with <b>" + r.san + "</b>, and the position gets much worse.";
+  } else if (bestWhy && bestWhy.gain){
+    text = "It misses a chance: " + bestWhy.gain + " After the game move, the best they have is <b>" + r.san + "</b>.";
+  } else {
+    text = "Nothing is lost right away, but it hands over the better position. Their strongest reply is <b>" +
+      r.san + "</b>.";
+  }
+  return {text:text, line:{fen:m.fenAfter, ucis:line.moves.map(function(x){return x.from+x.to+(x.promotion||"");}),
+          sans:lineText(m.fenAfter, line.moves)}};
+}
+
+// What the best move does. Returns {text, line}.
+function explainBest(m, pre){
+  if (!pre || !pre.bestUci) return null;
+  var line = playLine(m.fenBefore, pre.pv && pre.pv.length ? pre.pv : [pre.bestUci], 6);
+  if (!line.moves.length) return null;
+  var b = line.moves[0], mover = m.color, text;
+  var mate = mateFor(pre, mover);
+  var motifs = detectMotifs(m.fenBefore, b);
+  var mat = summarizeMaterial(line, mover, m.fenBefore);
+  var plyNo = (parseInt(m.fenBefore.split(" ")[5],10)||1)*2;
+  var gain = null;
+  if (mate > 0){
+    text = "<b>" + b.san + "</b> starts a forced checkmate" + (mate>1 ? " in " + mate : "") + ".";
+    gain = text;
+  } else if (motifs.length && STRONG_MOTIFS.indexOf(motifs[0].name)>=0){
+    text = "<b>" + b.san + "</b> is " + motifPhrase(motifs[0]) + ": " + motifs[0].detail;
+    gain = text;
+  } else if (mat.delta >= 80){
+    text = "<b>" + b.san + "</b> wins " + materialName(mat.delta, theirWord) + " by force.";
+    gain = text;
+  } else if (motifs.length){
+    text = "<b>" + b.san + "</b>: " + motifs[0].detail;
+  } else if (b.flags.indexOf("k")>=0 || b.flags.indexOf("q")>=0){
+    text = "<b>" + b.san + "</b> castles, getting the king safe and the rook into the game.";
+  } else if (b.captured && line.moves[1] && line.moves[1].to===b.to && line.moves[1].captured===b.piece){
+    text = "<b>" + b.san + "</b> trades " + (b.piece===b.captured ? NAMES[b.piece] + "s" : "pieces") + ", which keeps things simple.";
+  } else if (b.captured){
+    text = "<b>" + b.san + "</b> takes " + theirWord(b.captured) + " on " + b.to + ".";
+    gain = text;
+  } else if (m.hangingAfter && m.hangingAfter.length && !hangingAfterMove(m.fenBefore, b, mover)
+             .some(function(h){ return h.square===m.hangingAfter[0].square; })){
+    text = "<b>" + b.san + "</b> keeps every piece protected.";
+  } else if (plyNo<=24 && "nb".indexOf(b.piece)>=0 && (b.from[1]==="1"||b.from[1]==="8")){
+    text = "<b>" + b.san + "</b> develops the " + NAMES[b.piece] + " toward the centre.";
+  } else if (new Chess(line.fens[0]).in_check()){
+    text = "<b>" + b.san + "</b> gives check and keeps the initiative.";
+  } else {
+    text = "<b>" + b.san + "</b> keeps the position under control; the engine rates it clearly higher.";
+  }
+  return {text:text, gain:gain, line:{fen:m.fenBefore, ucis:line.moves.map(function(x){return x.from+x.to+(x.promotion||"");}),
+          sans:lineText(m.fenBefore, line.moves)}};
+}
+function hangingAfterMove(fen, mv, color){
+  var c = new Chess(fen);
+  if (!c.move({from:mv.from, to:mv.to, promotion:mv.promotion||"q"})) return [];
+  var map = boardMap(c);
+  return hangingPieces(map, attackMap(map), color).filter(function(h){ return h.value>=300; });
+}
+
+/* ---------- review: analysis ---------- */
+var reviewToken = 0;
 function analyzeReview(pgn){
   var parsed = parsePgn(pgn);
   if (!parsed){
     $("reviewStatus").innerHTML = "<span class=\"err\">That PGN didn't parse.</span> Paste the full game score (moves like 1. e4 e5 2. Nf3 …).";
     return;
   }
+  var token = ++reviewToken;
   var username = $("ccUser").value.trim().toLowerCase();
   var reviewAs = $("reviewAs").value;
   var reviewColor = reviewAs;
@@ -1766,91 +2077,199 @@ function analyzeReview(pgn){
     else if ((parsed.headers.Black||"").toLowerCase()===username) reviewColor="b";
     else reviewColor="both";
   }
+  stopLine();
   review = {
     headers:parsed.headers, moves:parsed.moves, reviewColor:reviewColor,
     whiteName:parsed.headers.White||"White", blackName:parsed.headers.Black||"Black",
-    chess:new Chess(parsed.moves[0].fenBefore), cursor:-1, analyses:[]
+    chess:new Chess(parsed.moves[0].fenBefore), cursor:-1, analyses:[], deep:{}, find:null, line:null,
+    ready:false
   };
   boardOrientation = reviewColor==="b" ? "b" : "w";
-  arrows=[]; bestSquares=null; lastMoveSquares=null; visionSquare=null;
-  $("reviewSummaryPanel").classList.add("hidden");
-  $("reviewMovesPanel").classList.add("hidden");
+  arrows=[]; bestSquares=null; lastMoveSquares=null; visionSquare=null; selected=null; legalTargets=[];
+  ["moveCard","reviewSummaryPanel","reviewMovesPanel"].forEach(function(id){ $(id).classList.add("hidden"); });
   var bar = $("reviewProgress");
   bar.classList.remove("hidden"); bar.value = 0;
   $("analyzeBtn").disabled = true;
   var fens = parsed.moves.map(function(m){return m.fenBefore;});
   fens.push(parsed.finalFen);
   var i = 0;
+  render();
   var step = function(){
-    if (i>=fens.length){ finishReviewAnalysis(); return; }
-    $("reviewStatus").textContent = "Analyzing position " + (i+1) + " of " + fens.length +
-      (sf.ready ? " with Stockfish…" : " with the built-in engine…");
+    if (token!==reviewToken) return;
+    if (i>=fens.length){ finishReviewAnalysis(); deepPass(token); return; }
+    $("reviewStatus").textContent = "Reading the game: position " + (i+1) + " of " + fens.length + "…";
     bar.value = Math.round(i/fens.length*100);
-    analyzePosition(fens[i], {movetime:110, depth:2}).then(function(res){
+    analyzePosition(fens[i], {movetime:250, depth:2}).then(function(res){
+      if (token!==reviewToken) return;
       review.analyses[i] = res;
       i++;
-      setTimeout(step, 0); // keep UI responsive
+      setTimeout(step, 0);
     });
   };
   step();
 }
+function reviewedSide(m){ return review.reviewColor==="both" || m.color===review.reviewColor; }
+function computeReviewMove(m){
+  var i = m.index, pre = review.analyses[i], after = review.analyses[i+1];
+  var sign = m.color==="w" ? 1 : -1;
+  var cpBefore = sign*pre.cpWhite, cpAfter = sign*after.cpWhite;
+  m.playedUci = m.from+m.to+m.promotion;
+  var playedBest = !!(pre.bestUci && m.playedUci===pre.bestUci);
+  if (playedBest) cpAfter = Math.max(cpAfter, cpBefore);
+  m.cpBefore = cpBefore; m.cpAfter = cpAfter;
+  m.loss = Math.max(0, cpBefore-cpAfter);
+  m.winDrop = Math.max(0, winPercent(cpBefore) - winPercent(cpAfter));
+  m.bestUci = pre.bestUci; m.bestSan = pre.bestSan;
+  m.book = i < 24 && isBookPosition(m.fenAfter);
+  m.cls = m.book ? "book" : classifyMove(cpBefore, cpAfter, playedBest);
+  m.accuracy = moveAccuracy(cpBefore, cpAfter);
+  var cb = new Chess(m.fenBefore).get(m.to);
+  m.capturedType = cb && cb.color!==m.color ? cb.type : null;
+  var motifsBest = pre.bestUci ? detectMotifs(m.fenBefore, pre.bestUci) : [];
+  m.motifBest = motifsBest[0] || null;
+  m.motifsPlayed = detectMotifs(m.fenBefore, m);
+  var mapA = boardMap(new Chess(m.fenAfter));
+  m.hangingAfter = hangingPieces(mapA, attackMap(mapA), m.color).filter(function(h){return h.value>=300;});
+  // "Great" only for a real tactic that the engine also picks, not routine checks or recaptures.
+  if (m.cls==="good" && playedBest && m.motifsPlayed.length && STRONG_MOTIFS.indexOf(m.motifsPlayed[0].name)>=0 &&
+      !(m.motifsPlayed[0].name==="pin" && /pins the pawn/.test(m.motifsPlayed[0].detail)) &&
+      !(m.capturedType && i>0 && review.moves[i-1].to===m.to))
+    m.cls = "great";
+  m.flagged = m.cls==="inaccuracy" || m.cls==="mistake" || m.cls==="blunder";
+  explainMine = reviewedSide(m);
+  m.whyBest = (m.flagged || m.cls==="great") ? explainBest(m, pre) : null;
+  m.whyPlayed = m.flagged ? explainPlayed(m, pre, after, m.whyBest) : null;
+  explainMine = true;
+}
 function finishReviewAnalysis(){
   $("reviewProgress").classList.add("hidden");
   $("analyzeBtn").disabled = false;
-  review.moves.forEach(function(m, i){
-    var pre = review.analyses[i], after = review.analyses[i+1];
-    var sign = m.color==="w" ? 1 : -1;
-    var cpBefore = sign*pre.cpWhite, cpAfter = sign*after.cpWhite;
-    m.playedUci = m.from+m.to+m.promotion;
-    var playedBest = pre.bestUci && m.playedUci===pre.bestUci;
-    if (playedBest) cpAfter = Math.max(cpAfter, cpBefore);   // best move loses nothing
-    m.loss = Math.max(0, cpBefore-cpAfter);
-    m.bestUci = pre.bestUci; m.bestSan = pre.bestSan;
-    m.cls = classifyLoss(m.loss, playedBest);
-    m.accuracy = moveAccuracy(cpBefore, cpAfter);
-    var motifsBest = pre.bestUci ? detectMotifs(m.fenBefore, pre.bestUci) : [];
-    m.motifBest = motifsBest[0] || null;
-    m.motifsPlayed = detectMotifs(m.fenBefore, m);
-    var mapA = boardMap(new Chess(m.fenAfter));
-    m.hangingAfter = hangingPieces(mapA, attackMap(mapA), m.color)
-      .filter(function(h){return h.value>=300;});
-    if (m.cls==="good" && m.motifsPlayed.length && m.motifsPlayed[0].name!=="hanging piece" &&
-        pre.bestUci===m.playedUci) m.cls = "great";
-  });
-  var mine = review.moves.filter(function(m){
-    return review.reviewColor==="both" || m.color===review.reviewColor;
-  });
-  var counts = {blunder:0,mistake:0,inaccuracy:0,great:0,hanging:0,missed:0};
-  var accSum = 0;
-  mine.forEach(function(m){
-    if (counts[m.cls]!=null) counts[m.cls]++;
-    if (m.hangingAfter.length) counts.hanging++;
-    if (m.loss>110 && m.motifBest && m.playedUci!==m.bestUci) counts.missed++;
-    accSum += m.accuracy;
-  });
-  var acc = mine.length ? Math.round(accSum/mine.length) : 0;
-  $("reviewStatus").textContent = "Done. Step through the moves — blunders can be retried as puzzles.";
-  $("reviewSummary").innerHTML =
-    "<p style=\"margin:0 0 6px\"><b>" + escHtml(review.whiteName) + "</b> vs <b>" + escHtml(review.blackName) + "</b>" +
-    (review.headers.Result ? " · " + escHtml(review.headers.Result) : "") + "</p>" +
-    "<div class=\"stat-grid\">" +
-    statBox(acc+"%","accuracy ("+(review.reviewColor==="both"?"both":review.reviewColor==="w"?"White":"Black")+")") +
-    statBox(counts.blunder,"blunders") + statBox(counts.mistake,"mistakes") +
-    statBox(counts.inaccuracy,"inaccuracies") + statBox(counts.hanging,"times a piece was left hanging") +
-    statBox(counts.missed,"missed named tactics") + "</div>";
-  $("reviewSummaryPanel").classList.remove("hidden");
-  $("reviewMovesPanel").classList.remove("hidden");
+  review.moves.forEach(computeReviewMove);
+  review.ready = true;
+  $("importPanel").classList.add("hidden");
+  $("reviewStatus").textContent = "";
+  ["moveCard","reviewSummaryPanel","reviewMovesPanel"].forEach(function(id){ $(id).classList.remove("hidden"); });
+  renderReviewSummary();
   renderReviewMoves();
   renderEvalGraph();
-  // Jump to the first blunder/mistake by the reviewed side, else the start.
-  var firstBad = review.moves.filter(function(m){
-    return (review.reviewColor==="both"||m.color===review.reviewColor) &&
-      (m.cls==="blunder"||m.cls==="mistake");
-  })[0];
-  showReviewMove(firstBad ? firstBad.index : 0);
+  var km = keyMoments();
+  showReviewMove(km.length ? km[0].index : 0);
 }
-function statBox(v,label){
-  return "<div class=\"stat\"><b>"+v+"</b><span>"+label+"</span></div>";
+// Second, slower look at every move of the reviewed side that the quick pass flagged.
+function deepPass(token){
+  var targets = review.moves.filter(function(m){ return reviewedSide(m) && !m.book && (m.flagged || m.winDrop>=4); });
+  var positions = [];
+  targets.forEach(function(m){
+    [m.index, m.index+1].forEach(function(k){ if (positions.indexOf(k)<0) positions.push(k); });
+  });
+  if (!positions.length || !sf.ready){
+    $("deepStatus").textContent = sf.ready ? "" : "Using the built-in engine; verdicts are rougher than usual.";
+    return;
+  }
+  var fenAt = function(k){ return k<review.moves.length ? review.moves[k].fenBefore : review.moves[k-1].fenAfter; };
+  var n = 0;
+  var next = function(){
+    if (token!==reviewToken) return;
+    if (n>=positions.length){
+      $("deepStatus").textContent = "Double-checked " + targets.length + " move" + (targets.length===1?"":"s") + " with a deeper search.";
+      // If the move on screen turned out fine, jump to the first real key moment instead.
+      var cur = review.moves[review.cursor];
+      if (cur && !cur.flagged && !review.find && !review.line && !review.navigated){
+        var km = keyMoments();
+        if (km.length) showReviewMove(km[0].index);
+      }
+      return;
+    }
+    $("deepStatus").textContent = "Double-checking flagged moves with a deeper search (" + (n+1) + " of " + positions.length + ")…";
+    var k = positions[n];
+    analyzePosition(fenAt(k), {movetime:1500, noCache:true}).then(function(res){
+      if (token!==reviewToken) return;
+      if (res){ review.analyses[k] = res; review.deep[k] = true; }
+      n++;
+      // Re-judge any move whose before/after positions are both deep now.
+      targets.forEach(function(m){
+        if (review.deep[m.index] && review.deep[m.index+1] && !m.deepDone){
+          m.deepDone = true; computeReviewMove(m);
+          if (review.cursor===m.index && !review.find && !review.line) showReviewMove(m.index);
+        }
+      });
+      renderReviewSummary(); renderReviewMoves(); renderEvalGraph();
+      next();
+    });
+  };
+  next();
+}
+function keyMoments(){
+  var mine = review.moves.filter(function(m){ return reviewedSide(m) && m.flagged; });
+  mine.sort(function(a,b){ return b.winDrop - a.winDrop; });
+  var top = mine.filter(function(m){ return m.cls!=="inaccuracy"; }).slice(0,5);
+  if (top.length<3) top = mine.slice(0, Math.max(top.length, Math.min(3, mine.length)));
+  return top.sort(function(a,b){ return a.index-b.index; });
+}
+function endingText(){
+  var h = review.headers, res = h.Result || "*";
+  var you = review.reviewColor;
+  var outcome = "";
+  if (you!=="both"){
+    if (res==="1/2-1/2") outcome = "Draw";
+    else if ((res==="1-0" && you==="w") || (res==="0-1" && you==="b")) outcome = "You won";
+    else if (res==="1-0" || res==="0-1") outcome = "You lost";
+  } else outcome = res==="1-0" ? "White won" : res==="0-1" ? "Black won" : res==="1/2-1/2" ? "Draw" : "";
+  var how = h.Termination || "";
+  if (!how){
+    var last = new Chess(review.moves[review.moves.length-1].fenAfter);
+    if (last.in_checkmate()) how = "by checkmate";
+    else if (last.in_stalemate()) how = "by stalemate";
+    else if (res!=="*") how = "(the game ended before checkmate: resignation, time or abandonment)";
+  }
+  return {outcome:outcome, how:how};
+}
+function renderReviewSummary(){
+  var mine = review.moves.filter(reviewedSide);
+  var counts = {blunder:0,mistake:0,inaccuracy:0,great:0,book:0};
+  var accSum = 0, accN = 0;
+  mine.forEach(function(m){
+    if (counts[m.cls]!=null) counts[m.cls]++;
+    if (!m.book){ accSum += m.accuracy; accN++; }
+  });
+  var acc = accN ? Math.round(accSum/accN) : 100;
+  var end = endingText();
+  var side = review.reviewColor==="both" ? "" : " (you: " + (review.reviewColor==="w" ? "White" : "Black") + ")";
+  $("reviewSummary").innerHTML =
+    "<p style=\"margin:0\"><b>" + escHtml(review.whiteName) + "</b> vs <b>" + escHtml(review.blackName) + "</b>" + escHtml(side) + "</p>" +
+    "<p class=\"ended\">" + (end.outcome ? "<b>" + escHtml(end.outcome) + "</b> · " : "") + escHtml(end.how) +
+    " · " + Math.ceil(review.moves.length/2) + " moves</p>" +
+    "<div class=\"mini-stats\">" +
+      "<span><b>" + acc + "%</b> accuracy</span>" +
+      "<span><b>" + counts.blunder + "</b> blunder" + (counts.blunder===1?"":"s") + "</span>" +
+      "<span><b>" + counts.mistake + "</b> mistake" + (counts.mistake===1?"":"s") + "</span>" +
+      "<span><b>" + counts.inaccuracy + "</b> inaccurac" + (counts.inaccuracy===1?"y":"ies") + "</span>" +
+      (counts.great ? "<span><b>" + counts.great + "</b> great</span>" : "") +
+    "</div>";
+  var lastA = review.analyses[review.analyses.length-1];
+  if (review.reviewColor!=="both" && end.outcome==="You lost" && /resign/i.test(end.how) && lastA){
+    var finalCp = (review.reviewColor==="w" ? 1 : -1) * lastA.cpWhite;
+    if (finalCp > -150)
+      $("reviewSummary").innerHTML += "<p class=\"why\" style=\"margin-top:6px\"><b>You resigned too early.</b> The engine rates the final position as " +
+        (finalCp > 50 ? "better for you" : "roughly equal") + " (" + (finalCp>=0?"+":"") + (finalCp/100).toFixed(1) +
+        "). Play it out next time.</p>";
+  }
+  var km = keyMoments(), el = $("keyMoments");
+  el.innerHTML = "";
+  if (!km.length){
+    el.innerHTML = "<p class=\"muted\">No big mistakes found" +
+      (end.outcome==="You lost" && !/resign/i.test(end.how) ? ". The game was decided by something other than a single error, such as time or a slow drift; step through the moves below." :
+       end.outcome==="You lost" ? "." : ". Nice game.") + "</p>";
+    return;
+  }
+  km.forEach(function(m){
+    var b = document.createElement("button");
+    b.innerHTML = "<span class=\"badge cls-" + m.cls + "\">" + CLS_LABEL[m.cls] + "</span>" +
+      "<span>Move " + m.number + (m.color==="w"?". ":"… ") + escHtml(m.san) + "</span>" +
+      "<small>Find the better move</small>";
+    b.addEventListener("click", function(){ startFind(m.index); });
+    el.appendChild(b);
+  });
 }
 function renderReviewMoves(){
   var el = $("reviewMoves");
@@ -1864,70 +2283,243 @@ function renderReviewMoves(){
       if (!m){ el.appendChild(document.createElement("div")); return; }
       var btn = document.createElement("button");
       btn.dataset.index = m.index;
-      btn.innerHTML = "<span>" + m.san + "</span><span class=\"cls-dot cls-" + m.cls +
-        "\" title=\"" + m.cls + "\"></span>";
-      btn.addEventListener("click", function(){ showReviewMove(m.index); });
+      var showCls = reviewedSide(m) || m.cls==="blunder";
+      btn.innerHTML = "<span>" + escHtml(m.san) + "</span>" + (showCls ? "<span class=\"cls-dot cls-" + m.cls +
+        "\" title=\"" + CLS_LABEL[m.cls] + "\"></span>" : "");
+      if (m.index===review.cursor) btn.classList.add("cur");
+      btn.addEventListener("click", function(){ review.navigated = true; showReviewMove(m.index); });
       el.appendChild(btn);
     });
   }
 }
+function graphX(i){ return review.analyses.length>1 ? i/(review.analyses.length-1)*316+2 : 2; }
+function graphY(a){ var cp = clamp(a ? a.cpWhite : 0,-800,800); return 45 - cp/800*42; }
 function renderEvalGraph(){
   var svg = $("evalGraph");
-  var pts = review.analyses.map(function(a,i){
-    var cp = clamp(a.cpWhite,-800,800);
-    var x = review.analyses.length>1 ? i/(review.analyses.length-1)*316+2 : 2;
-    var y = 45 - cp/800*42;
-    return x.toFixed(1)+","+y.toFixed(1);
-  }).join(" ");
+  var pts = review.analyses.map(function(a,i){ return graphX(i).toFixed(1)+","+graphY(a).toFixed(1); }).join(" ");
+  var area = "2,45 " + pts + " " + graphX(review.analyses.length-1).toFixed(1) + ",45";
   var dots = review.moves.map(function(m,i){
-    if (m.cls!=="blunder" && m.cls!=="mistake") return "";
-    var a = review.analyses[i+1], cp = clamp(a.cpWhite,-800,800);
-    var x = (i+1)/(review.analyses.length-1)*316+2, y = 45 - cp/800*42;
-    return "<circle cx=\""+x+"\" cy=\""+y+"\" r=\"4\" fill=\""+(m.cls==="blunder"?"#e5534b":"#eda13c")+"\"/>";
+    if (!reviewedSide(m) || (m.cls!=="blunder" && m.cls!=="mistake")) return "";
+    return "<circle cx=\""+graphX(i+1)+"\" cy=\""+graphY(review.analyses[i+1])+"\" r=\"4.5\" fill=\""+
+      (m.cls==="blunder"?"#e5534b":"#eda13c")+"\" stroke=\"#fff\" stroke-width=\"1\"/>";
   }).join("");
-  svg.innerHTML = "<line x1=\"0\" y1=\"45\" x2=\"320\" y2=\"45\" stroke=\"#888\" stroke-width=\"1\"/>" +
-    "<polyline points=\""+pts+"\" fill=\"none\" stroke=\"#e8b34b\" stroke-width=\"2\"/>" + dots;
+  var cur = review.cursor>=0 ? "<line x1=\""+graphX(review.cursor+1)+"\" y1=\"0\" x2=\""+graphX(review.cursor+1)+
+    "\" y2=\"90\" style=\"stroke:var(--accent)\" stroke-width=\"1.5\" stroke-dasharray=\"3 2\"/>" : "";
+  svg.innerHTML = "<rect x=\"0\" y=\"0\" width=\"320\" height=\"90\" fill=\"#2b2b2b\" opacity=\".55\" rx=\"6\"/>" +
+    "<polygon points=\""+area+"\" fill=\"#f4f4f0\" opacity=\".9\"/>" +
+    "<line x1=\"0\" y1=\"45\" x2=\"320\" y2=\"45\" stroke=\"#888\" stroke-width=\"1\"/>" + cur + dots;
+}
+function evalGraphClick(e){
+  if (!review || !review.ready) return;
+  var r = $("evalGraph").getBoundingClientRect();
+  var x = (e.clientX - r.left) / r.width * 320;
+  var i = Math.round((x-2)/316*(review.analyses.length-1)) - 1;
+  stopLine(); review.find = null; review.navigated = true;
+  showReviewMove(clamp(i, 0, review.moves.length-1));
+}
+
+/* ---------- review: one move ---------- */
+function whyBlock(title, why, kind){
+  if (!why) return "";
+  return "<div class=\"why\"><h4>" + title + "</h4><p>" + why.text + "</p>" +
+    (why.line && why.line.ucis.length ? "<button data-line=\"" + kind + "\">▶ Show me</button>" : "") + "</div>";
 }
 function showReviewMove(index){
-  if (!review) return;
+  if (!review || !review.ready) return;
+  stopLine();
+  review.find = null; selected = null; legalTargets = [];
   index = clamp(index, 0, review.moves.length-1);
   review.cursor = index;
   var m = review.moves[index];
   review.chess = new Chess(m.fenAfter);
+  boardOrientation = review.reviewColor==="b" ? "b" : "w";
   lastMoveSquares = {from:m.from, to:m.to};
   var after = review.analyses[index+1];
   if (after) setEvalBar(after.cpWhite, after.mateWhite);
   arrows = []; bestSquares = null;
-  if (m.bestUci && m.playedUci!==m.bestUci && (m.cls==="mistake"||m.cls==="blunder"||m.cls==="inaccuracy")){
-    arrows = [{from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4), color:"#e8b34b"}];
-    bestSquares = {from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4)};
-  }
-  var label = {great:"★ Great",good:"Good",inaccuracy:"Inaccuracy",mistake:"Mistake",blunder:"Blunder"}[m.cls];
-  var html = "<p style=\"margin:0 0 4px\"><b>" + m.number + (m.color==="w"?". ":"… ") + m.san +
-    " — " + label + "</b>" +
-    (m.loss>50 ? " <span class=\"muted\">(−" + (m.loss/100).toFixed(1) + " pawns)</span>" : "") + "</p>";
-  if (m.motifsPlayed.length && (m.cls==="good"||m.cls==="great"))
-    html += "<p><b>"+m.motifsPlayed[0].label+"!</b> "+m.motifsPlayed[0].detail+"</p>";
-  if ((m.cls==="mistake"||m.cls==="blunder"||m.cls==="inaccuracy") && m.bestSan){
-    html += m.motifBest
-      ? "<p>Missed <b>"+m.motifBest.name+"</b>: "+m.motifBest.detail+" (arrow = "+m.bestSan+")</p>"
-      : "<p>Best was <b>"+m.bestSan+"</b> (arrow).</p>";
-  }
-  if (m.hangingAfter.length){
-    var h = m.hangingAfter[0];
-    html += "<p>⚠ After this move the <b>"+NAMES[h.type]+" on "+h.square+" was hanging</b>.</p>";
-  }
-  if (settings.layers.changed && settings.wheels!=="test"){
-    var diff = whatChanged(m.fenBefore, m.fenAfter, m.color);
-    if (diff.length) html += "<ul class=\"diff\">"+diff.map(function(l){return "<li>"+l+"</li>";}).join("")+"</ul>";
+  var card = $("moveCard");
+  card.className = "panel verdict " + (reviewedSide(m) ? m.cls : "");
+  var mover = m.color==="w" ? review.whiteName : review.blackName;
+  $("revHead").innerHTML = m.number + (m.color==="w"?". ":"… ") + escHtml(m.san) +
+    " <span class=\"badge cls-" + m.cls + "\">" + CLS_LABEL[m.cls] + "</span>" +
+    "<small>" + escHtml(mover) + (reviewedSide(m) && review.reviewColor!=="both" ? " (you)" : "") + "</small>";
+  var html = "";
+  if (m.book){
+    html += "<p>A standard opening move.</p>";
+  } else if (m.flagged){
+    var mineMove = reviewedSide(m) && review.reviewColor!=="both";
+    html += "<p class=\"muted\">" + (mineMove ? "Your" : escHtml(mover) + "'s") + " winning chances dropped by about " +
+      Math.round(m.winDrop) + "%" + (m.deepDone || !reviewedSide(m) ? "" : " (double-checking…)") + ".</p>";
+    html += whyBlock("What goes wrong", m.whyPlayed, "played");
+    html += whyBlock("Better was " + escHtml(m.bestSan||""), m.whyBest, "best");
+    if (reviewedSide(m))
+      html += "<div class=\"btn-row\"><button class=\"primary\" data-find=\"1\">Try to find the better move</button></div>";
+    if (m.bestUci){
+      arrows = [{from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4), color:"#e8b34b"}];
+      bestSquares = {from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4)};
+    }
+    review.chess = new Chess(m.fenAfter);
+  } else if (m.cls==="great"){
+    html += "<p><b>" + escHtml(m.motifsPlayed[0].label) + "!</b> " + m.motifsPlayed[0].detail + "</p>";
+  } else {
+    html += "<p class=\"muted\">" + (m.playedUci===m.bestUci ? "The engine's top choice." : "A solid move; nothing better stood out.") + "</p>";
   }
   $("revDetail").innerHTML = html;
-  $("revRetry").disabled = !(m.cls==="blunder"||m.cls==="mistake"||m.cls==="inaccuracy");
-  $("revRetry").textContent = "Retry move " + m.number + (m.color==="w"?"":"…") + " as a puzzle";
   Array.prototype.forEach.call($("reviewMoves").querySelectorAll("button"), function(b){
     b.classList.toggle("cur", parseInt(b.dataset.index,10)===index);
   });
+  renderEvalGraph();
   render(); updateVisionInfo();
+}
+function onMoveCardClick(e){
+  var t = e.target.closest("button");
+  if (!t || !review) return;
+  var m = review.moves[review.cursor];
+  if (t.dataset.line){
+    var why = t.dataset.line==="played" ? m.whyPlayed : m.whyBest;
+    if (why) playLineOnBoard(why.line, t.dataset.line);
+  } else if (t.dataset.find){
+    startFind(review.cursor);
+  } else if (t.dataset.lineStep){
+    lineStep(parseInt(t.dataset.lineStep,10));
+  } else if (t.dataset.lineBack){
+    showReviewMove(review.cursor);
+  } else if (t.dataset.reveal){
+    showReviewMove(review.cursor);
+  } else if (t.dataset.findAgain){
+    startFind(review.cursor);
+  }
+}
+
+/* ---------- review: "Show me" line playback ---------- */
+function stopLine(){
+  if (review && review.line && review.line.timer) clearTimeout(review.line.timer);
+  if (review) review.line = null;
+}
+function playLineOnBoard(line, kind){
+  stopLine();
+  review.line = {fen:line.fen, ucis:line.ucis, sans:line.sans, step:0, kind:kind, timer:null};
+  lineStep(0, true);
+}
+function lineStep(step, auto){
+  var L = review.line;
+  if (!L) return;
+  if (L.timer){ clearTimeout(L.timer); L.timer = null; }
+  L.step = clamp(step, 0, L.ucis.length);
+  var c = new Chess(L.fen), last = null;
+  for (var i=0;i<L.step;i++){
+    var u = L.ucis[i];
+    last = c.move({from:u.slice(0,2), to:u.slice(2,4), promotion:u[4]||"q"});
+  }
+  review.chess = c;
+  lastMoveSquares = last ? {from:last.from, to:last.to} : null;
+  var nextU = L.ucis[L.step];
+  arrows = nextU ? [{from:nextU.slice(0,2), to:nextU.slice(2,4), color: L.kind==="best" ? "#7fc97f" : "#e5534b"}] : [];
+  bestSquares = null;
+  var txt = L.sans.map(function(s,i){
+    return "<span class=\"" + (i===L.step-1 ? "cur" : "") + "\">" + escHtml(s) + "</span>";
+  }).join(" ");
+  var m = review.moves[review.cursor];
+  var head = L.kind==="best" ? "Better was " + escHtml(m.bestSan||"") : "What goes wrong after " + escHtml(m.san);
+  var why = L.kind==="best" ? m.whyBest : m.whyPlayed;
+  $("revDetail").innerHTML = "<div class=\"why\"><h4>" + head + "</h4><p>" + (why ? why.text : "") + "</p>" +
+    "<div class=\"line-bar\"><div class=\"moves-txt\">" + txt + "</div>" +
+    "<button data-line-step=\"" + (L.step-1) + "\"" + (L.step<=0?" disabled":"") + ">◀</button>" +
+    "<button data-line-step=\"" + (L.step+1) + "\"" + (L.step>=L.ucis.length?" disabled":"") + ">▶</button>" +
+    "<button data-line-back=\"1\">Back to the game</button></div></div>";
+  render();
+  if (auto && L.step < L.ucis.length){
+    L.timer = setTimeout(function(){ if (review.line===L) lineStep(L.step+1, true); }, L.step===0 ? 700 : 1100);
+  }
+}
+
+/* ---------- review: "find the better move" ---------- */
+function startFind(index){
+  if (!review || !review.ready) return;
+  review.navigated = true;
+  stopLine();
+  var m = review.moves[index];
+  review.cursor = index;
+  review.find = {index:index, tries:0, color:m.color, checking:false};
+  review.chess = new Chess(m.fenBefore);
+  boardOrientation = m.color;
+  lastMoveSquares = null; arrows = []; bestSquares = null; selected = null; legalTargets = [];
+  var prev = review.analyses[index];
+  if (prev) setEvalBar(prev.cpWhite, prev.mateWhite);
+  $("moveCard").className = "panel verdict";
+  $("revHead").innerHTML = "Move " + m.number + (m.color==="w"?".":"…") + " What would you play?" +
+    "<small>You played " + escHtml(m.san) + " here</small>";
+  $("revDetail").innerHTML = "<p>Make your move on the board. Look at checks, captures and threats first, " +
+    "and check which pieces are undefended.</p>" +
+    "<div class=\"btn-row\"><button data-reveal=\"1\">Show me the answer</button></div>";
+  Array.prototype.forEach.call($("reviewMoves").querySelectorAll("button"), function(b){
+    b.classList.toggle("cur", parseInt(b.dataset.index,10)===index);
+  });
+  renderEvalGraph();
+  render();
+  try{ $("board").scrollIntoView({block:"nearest", behavior:"smooth"}); }catch(e){}
+}
+function reviewFindTap(sq){
+  var F = review.find, c = review.chess;
+  if (F.checking || c.turn()!==F.color) return;
+  var pc = c.get(sq);
+  if (selected){
+    var t = legalTargets.filter(function(x){ return x.to===sq; })[0];
+    if (t){ judgeFindMove({from:selected, to:sq, promotion:"q"}); return; }
+  }
+  if (pc && pc.color===F.color){ selected = sq; legalTargets = c.moves({square:sq, verbose:true}); }
+  else { selected = null; legalTargets = []; }
+  render();
+}
+function judgeFindMove(mvObj){
+  var F = review.find, m = review.moves[F.index];
+  var c = new Chess(m.fenBefore), mv = c.move(mvObj);
+  selected = null; legalTargets = [];
+  if (!mv) { render(); return; }
+  review.chess = c;
+  lastMoveSquares = {from:mv.from, to:mv.to};
+  var uci = mv.from+mv.to+(mv.promotion||"");
+  F.tries++;
+  var finish = function(ok, note){
+    F.checking = false;
+    if (ok){
+      $("moveCard").className = "panel verdict great";
+      $("revDetail").innerHTML = "<p><b>Yes, " + escHtml(mv.san) + "!</b> " + note + "</p>" +
+        whyBlock("Why it works", m.whyBest, "best") +
+        whyBlock("What was wrong with " + escHtml(m.san), m.whyPlayed, "played") +
+        "<div class=\"btn-row\"><button data-reveal=\"1\">Back to the move</button></div>";
+      if (F.tries===1) recordFindResult(true);
+    } else {
+      review.chess = new Chess(m.fenBefore);
+      lastMoveSquares = null;
+      $("moveCard").className = "panel verdict mistake";
+      $("revDetail").innerHTML = "<p><b>" + escHtml(mv.san) + " isn't it.</b> " + note + "</p>" +
+        (F.tries>=2 && m.motifBest ? "<p>Hint: look for a <b>" + escHtml(m.motifBest.name) + "</b>.</p>" :
+         F.tries>=2 ? "<p>Hint: the better move uses your " + NAMES[new Chess(m.fenBefore).get(m.bestUci.slice(0,2)).type] + ".</p>" : "") +
+        "<div class=\"btn-row\"><button data-find-again=\"1\" class=\"primary\">Try again</button>" +
+        "<button data-reveal=\"1\">Show me the answer</button></div>";
+      if (F.tries===1) recordFindResult(false);
+    }
+    render();
+  };
+  if (uci===m.bestUci){ finish(true, "That's the engine's move."); return; }
+  if (uci===m.playedUci){ finish(false, "That's what you played in the game. Look again."); return; }
+  // Some other move: ask the engine whether it is about as good as the best one.
+  F.checking = true;
+  $("revDetail").innerHTML = "<p class=\"muted\">Checking " + escHtml(mv.san) + "…</p>";
+  render();
+  analyzePosition(c.fen(), {movetime:700}).then(function(res){
+    if (review.find!==F) return;
+    var sign = m.color==="w" ? 1 : -1;
+    var drop = res ? winPercent(m.cpBefore) - winPercent(sign*res.cpWhite) : 100;
+    if (drop < 6) finish(true, "That works too: it keeps your position about as good as the engine's choice, " + escHtml(m.bestSan) + ".");
+    else finish(false, "It's better than what you played, but there's something stronger.");
+  });
+}
+function recordFindResult(ok){
+  stats.findTried = (stats.findTried||0) + 1;
+  if (ok) stats.findSolved = (stats.findSolved||0) + 1;
+  persistStats();
 }
 
 /* ---------- stats view ---------- */
@@ -1957,6 +2549,7 @@ function renderStats(){
 /* ---------- mode switching & wiring ---------- */
 function switchMode(next){
   mode = next;
+  document.body.classList.toggle("mode-review", next==="review");
   ["coach","review","stats"].forEach(function(m){
     $("tab-"+m).setAttribute("aria-selected", m===next ? "true" : "false");
     $("view-"+m).classList.toggle("hidden", m!==next);
@@ -2060,18 +2653,28 @@ function wire(){
     $("pgnInput").value = SAMPLE_PGN;
     analyzeReview(SAMPLE_PGN);
   });
-  $("revPrev").addEventListener("click", function(){ if (review) showReviewMove(review.cursor-1); });
-  $("revNext").addEventListener("click", function(){ if (review) showReviewMove(review.cursor+1); });
-  $("revRetry").addEventListener("click", function(){ if (review) startPuzzle(review.cursor); });
+  $("revPrev").addEventListener("click", function(){ if (review){ review.navigated = true; showReviewMove(review.cursor-1); } });
+  $("revNext").addEventListener("click", function(){ if (review){ review.navigated = true; showReviewMove(review.cursor+1); } });
+  $("moveCard").addEventListener("click", onMoveCardClick);
+  $("evalGraph").addEventListener("click", evalGraphClick);
+  $("changeGameBtn").addEventListener("click", function(){
+    $("importPanel").classList.toggle("hidden");
+    if (!$("importPanel").classList.contains("hidden")) $("importPanel").scrollIntoView({block:"nearest"});
+  });
   $("resetStatsBtn").addEventListener("click", function(){
     stats = {games:0,userMoves:0,blunders:0,mistakes:0,inaccuracies:0,great:0,
       hanging:0,missedTactics:0,accuracySum:0,history:[]};
     persistStats(); renderStats();
   });
   document.addEventListener("keydown", function(e){
-    if (mode!=="review" || !review) return;
-    if (e.key==="ArrowLeft") showReviewMove(review.cursor-1);
-    if (e.key==="ArrowRight") showReviewMove(review.cursor+1);
+    if (mode!=="review" || !review || !review.ready || review.find) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||"")) return;
+    var d = e.key==="ArrowLeft" ? -1 : e.key==="ArrowRight" ? 1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    review.navigated = true;
+    if (review.line) lineStep(review.line.step + d);
+    else showReviewMove(review.cursor + d);
   });
 }
 
