@@ -313,6 +313,30 @@
   .streak span{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center;font-size:12px;color:var(--muted)}
   .streak b{display:block;font-size:18px;color:var(--ink)}
   .hint-steps{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
+
+  /* ---- Openings ---- */
+  .op-filters{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+  .op-filters button{min-height:36px;padding:4px 12px;font-size:13px;border-radius:999px}
+  .op-filters button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+  .op-group h3{margin:10px 0 6px}
+  .op-card{width:100%;text-align:left;display:flex;flex-direction:column;gap:4px;margin-bottom:8px;padding:10px 12px}
+  .op-card .t{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:16px;font-weight:800}
+  .op-card small{color:var(--muted);font-weight:400;font-size:12px}
+  .op-bar{height:7px;border-radius:4px;background:var(--line);overflow:hidden}
+  .op-bar i{display:block;height:100%;background:var(--accent)}
+  .op-tag{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--panel)}
+  .op-line{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .op-line .nm{flex:1;font-size:14px;font-weight:600}
+  .op-line .nm small{display:block;color:var(--muted);font-weight:400}
+  .op-line button{min-height:38px;padding:4px 10px;font-size:13px}
+  .op-moves{font-size:14px;line-height:1.9;font-variant-numeric:tabular-nums}
+  .op-moves span{padding:2px 5px;border-radius:5px}
+  .op-moves span.mine{font-weight:700}
+  .op-moves span.cur{background:var(--accent);color:var(--accent-ink)}
+  .op-moves span.todo{color:var(--muted)}
+  .health div{display:flex;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+  .health .ic{flex:0 0 22px;height:22px;font-size:12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+  .ic.wait{background:#8b978d}
 </style>
 </head>
 <body>
@@ -328,6 +352,7 @@
   <nav class="tabs" role="tablist" aria-label="Mode">
     <button role="tab" id="tab-coach" aria-selected="true">Coach game</button>
     <button role="tab" id="tab-review" aria-selected="false">Review a game</button>
+    <button role="tab" id="tab-openings" aria-selected="false">Openings</button>
     <button role="tab" id="tab-stats" aria-selected="false">My stats</button>
   </nav>
 
@@ -461,6 +486,31 @@
         <div class="panel hidden" id="reviewMovesPanel">
           <h2>All moves</h2>
           <div class="review-moves" id="reviewMoves"></div>
+        </div>
+      </div>
+
+      <!-- OPENINGS -->
+      <div id="view-openings" class="hidden">
+        <div class="panel" id="opLibrary">
+          <h2>Openings</h2>
+          <p class="muted" style="margin-top:0">Pick one for White and one for Black, then learn them line by line. A line counts as learned after you play it right on 3 different days.</p>
+          <div class="op-filters" id="opFilters" role="group" aria-label="Filter openings"></div>
+          <div id="opList"></div>
+        </div>
+        <div class="panel hidden" id="opDetail">
+          <div class="sum-head"><h2 id="opTitle" style="margin:0"></h2><button class="ghost small-btn" id="opBack">All openings</button></div>
+          <p class="muted" id="opSub" style="margin:4px 0 6px"></p>
+          <div id="opLines"></div>
+          <div class="btn-row"><button class="primary" id="opDrillAll">Drill all lines</button></div>
+        </div>
+        <div class="panel verdict hidden" id="opRun" aria-live="polite">
+          <div class="sum-head"><p class="headline" id="opRunHead" style="margin:0"></p><button class="ghost small-btn" id="opRunBack">Lines</button></div>
+          <div id="opRunBody"></div>
+          <div class="btn-row" id="opRunBtns"></div>
+        </div>
+        <div class="panel hidden" id="opHealthPanel">
+          <h2>Opening health check</h2>
+          <div class="health" id="opHealth"></div>
         </div>
       </div>
 
@@ -1171,10 +1221,12 @@ resetCounters();
 
 function currentChess(){
   if (mode==="review" && review) return review.chess;
+  if (mode==="openings") return op ? op.chess : opIdle;
   return game;
 }
 function myColor(){
   if (mode==="review" && review && review.reviewColor!=="both") return review.reviewColor;
+  if (mode==="openings") return op ? op.color : "w";
   return userColor;
 }
 
@@ -1389,6 +1441,7 @@ function renderPlayerLines(map){
   var topColor = opp(boardOrientation), botColor = boardOrientation;
   function nameFor(c){
     if (mode==="review" && review) return (c==="w" ? review.whiteName : review.blackName) + " (" + (c==="w"?"White":"Black") + ")";
+    if (mode==="openings") return op ? (c===op.color ? "You" : "Coach") : (c==="w" ? "White" : "Black");
     if (puzzle) return c===userColor ? "You (puzzle)" : "Opponent";
     return c===userColor ? "You" : "Bot ~" + settings.bot;
   }
@@ -1401,7 +1454,7 @@ function renderPlayerLines(map){
   $("bottomMat").textContent = (botColor==="w" ? diff : -diff) > 0 ? "+"+Math.abs(diff) : "";
 }
 function renderMoveList(){
-  var chess = (mode==="review" && review) || puzzle ? null : game;
+  var chess = (mode==="review" && review) || puzzle || mode==="openings" ? null : game;
   if (!chess){ $("movesPanel").classList.add("hidden"); return; }
   var hist = chess.history();
   if (!hist.length){ $("movesPanel").classList.add("hidden"); return; }
@@ -1501,6 +1554,7 @@ function warnIfHanging(){
 /* ---------- pointer input: tap or drag ---------- */
 var drag = null; // {from, pointerId, x0, y0, active, ghost, over, handledOnDown}
 function canPickUp(chess, pc){
+  if (mode==="openings") return !!(op && op.drill && !op.busy && !op.done && pc.color===op.color && chess.turn()===op.color);
   if (mode==="review") return !!(review && review.find && !review.find.checking &&
     pc.color===review.find.color && chess.turn()===review.find.color);
   return mode!=="review" && (phase==="user" || phase==="puzzle") && !pendingPromo &&
@@ -1584,6 +1638,7 @@ function initBoardPointer(){
   });
 }
 function onSquareTap(sq){
+  if (mode==="openings"){ opTap(sq); return; }
   if (mode==="review" && review && review.find){ reviewFindTap(sq); return; }
   if (mode==="review"){
     if (settings.layers.vision){ visionSquare = sq; render(); updateVisionInfo(); }
@@ -1997,6 +2052,461 @@ function tacticHint(){
     visionSquare = null; selected = tactic.from; legalTargets = game.moves({square:tactic.from, verbose:true}); render();
   }
   showTacticAlert();
+}
+/* ---------- openings trainer ---------- */
+var OPENINGS = [
+ {id:"italian", name:"Italian Game", color:"w", style:"Attacking", start:"1.e4 e5 2.Nf3 Nc6 3.Bc4", lines:[
+  {id:"it-piano", name:"Giuoco Piano (quiet main line)", moves:[
+   ["e4","Grab the centre and open lines for your queen and bishop."],["e5","They grab their share of the centre."],
+   ["Nf3","Develop a knight toward the centre and attack e5."],["Nc6","They defend e5 with a knight."],
+   ["Bc4","Bishop to its best diagonal, aiming at f7, Black's weakest square (only the king guards it)."],["Bc5","They mirror you: bishop aims at your f2."],
+   ["c3","Prepare d4 to build a big centre, and give your bishop a safe home on b3 or c2 later."],["Nf6","They develop and hit your e4 pawn."],
+   ["d3","Protect e4 calmly. The slow, solid plan: develop everything, castle, then push d4 later."],["d6","They protect e5 too."],
+   ["O-O","Castle. Your king is safe and your rook is ready for e1."],["O-O","Both kings are safe. Next: Re1, Nbd2, h3 and look for d4."]]},
+  {id:"it-2n", name:"Two Knights (…Nf6)", moves:[
+   ["e4","Grab the centre."],["e5",""],["Nf3","Develop and attack e5."],["Nc6",""],
+   ["Bc4","Bishop aims at f7."],["Nf6","They counterattack your e4 pawn instead of playing …Bc5."],
+   ["d3","Simply protect e4. (Ng5 is the sharp try; learn it later.)"],["Be7","A calm reply: get ready to castle."],
+   ["O-O","Castle first, then plan."],["O-O",""],
+   ["Re1","Rook behind your e-pawn, the open file of the future."],["d6","They protect e5."],
+   ["c3","Make room for d4 and give the bishop a retreat square on c2."]]},
+  {id:"it-trap", name:"The …Nd4 trap (don't take e5!)", moves:[
+   ["e4",""],["e5",""],["Nf3",""],["Nc6",""],["Bc4",""],
+   ["Nd4","A trap! The e5 pawn looks free, but Nxe5?? Qg5! hits your knight and g2."],
+   ["Nxd4","Take the knight. Never Nxe5 here: after …Qg5 you lose a piece or get mated."],["exd4","They recapture. Their pawn on d4 is in your way, but you are ahead in development."],
+   ["O-O","Castle and play c3 next to open lines. You are simply better."]]}
+ ]},
+ {id:"london", name:"London System", color:"w", style:"Safe and solid", start:"1.d4 d5 2.Bf4", lines:[
+  {id:"lo-main", name:"Main setup vs …d5", moves:[
+   ["d4","Take the centre with the queen's pawn."],["d5",""],
+   ["Bf4","Get the dark bishop out BEFORE e3, so it isn't locked in."],["Nf6",""],
+   ["e3","Now support d4 and open the light bishop."],["e6",""],
+   ["Nf3","Develop the knight, guarding d4 and e5."],["Bd6","They offer to trade your good bishop."],
+   ["Bg3","Keep the bishop. If they take, hxg3 opens your h-file."],["O-O",""],
+   ["Bd3","Bishop to its best diagonal, aiming at h7."],["c5","They attack your centre."],
+   ["c3","The London triangle: pawns on c3, d4, e3 make a rock-solid centre."]]},
+  {id:"lo-c5", name:"Early …c5", moves:[
+   ["d4",""],["d5",""],["Bf4","Bishop out before e3."],["c5","They hit your centre straight away."],
+   ["e3","Support d4. Don't take on c5 too early."],["Nc6",""],
+   ["c3","Hold the centre with a pawn chain."],["Nf6",""],
+   ["Nd2","This knight goes to d2 so the c3 pawn chain stays solid."],["e6",""],
+   ["Ngf3","Develop the other knight. Next Bd3 and castle."]]},
+  {id:"lo-kid", name:"vs King's Indian setup (…g6)", moves:[
+   ["d4",""],["Nf6",""],["Bf4","Same plan whatever they play: bishop out first."],["g6","They will put their bishop on g7."],
+   ["e3","Support d4 and open your light bishop."],["Bg7",""],["Nf3","Develop the knight; it guards d4 and e5."],["O-O",""],
+   ["Be2","Modest but safe; your king castles next."],["d6",""],
+   ["h3","Give your bishop a retreat on h2 if they play …Nh5 to chase it."]]}
+ ]},
+ {id:"qg", name:"Queen's Gambit", color:"w", style:"Safe and solid", start:"1.d4 d5 2.c4", lines:[
+  {id:"qg-qgd", name:"Declined (…e6)", moves:[
+   ["d4","Take the centre with the queen's pawn."],["d5",""],["c4","Offer a wing pawn to pull their d5 pawn away from the centre."],["e6","They keep the centre and decline."],
+   ["Nc3","Develop and add pressure on d5."],["Nf6",""],
+   ["Bg5","Pin the knight that defends d5."],["Be7","They break the pin."],
+   ["e3","Open the light bishop and support d4."],["O-O",""],
+   ["Nf3","Develop. Next Bd3 or Rc1 and castle."]]},
+  {id:"qg-qga", name:"Accepted (…dxc4)", moves:[
+   ["d4","Take the centre with the queen's pawn."],["d5",""],["c4",""],["dxc4","They take the pawn. Don't panic: you get it back."],
+   ["e3","Open the bishop so it can take back on c4."],["Nf6",""],
+   ["Bxc4","Pawn back, and your bishop is active."],["e6",""],
+   ["Nf3","Develop the knight before you castle."],["c5","They hit your centre."],
+   ["O-O","Castle. You have the freer position."]]},
+  {id:"qg-slav", name:"Slav (…c6)", moves:[
+   ["d4","Take the centre with the queen's pawn."],["d5",""],["c4",""],["c6","They defend d5 with a pawn, keeping the c8 bishop free."],
+   ["Nf3","Develop the knight toward the centre."],["Nf6",""],["Nc3","Develop and add pressure on d5."],["dxc4","Now they take, hoping to keep it with …b5."],
+   ["a4","Stop …b5, so the pawn can't be held."],["Bf5","Their bishop comes out."],
+   ["e3","Open the bishop so it can take back on c4."],["e6",""],
+   ["Bxc4","Pawn regained, and every piece is ready to develop."]]}
+ ]},
+ {id:"scotch", name:"Scotch Game", color:"w", style:"Attacking", start:"1.e4 e5 2.Nf3 Nc6 3.d4", lines:[
+  {id:"sc-bc5", name:"Classical (…Bc5)", moves:[
+   ["e4","Grab the centre and open lines for your pieces."],["e5",""],["Nf3","Develop a knight and attack e5."],["Nc6",""],
+   ["d4","Strike the centre at once."],["exd4","They take."],
+   ["Nxd4","Take back with the knight. Your centre is open and your pieces are free."],["Bc5","They hit your knight."],
+   ["Be3","Defend the knight with a developing move."],["Qf6","They pile up on d4."],
+   ["c3","Add a pawn defender. Your knight is safe now."],["Nge7",""],
+   ["Bc4","Develop and get ready to castle."]]},
+  {id:"sc-nf6", name:"Four Knights style (…Nf6)", moves:[
+   ["e4","Grab the centre and open lines for your pieces."],["e5",""],["Nf3","Develop a knight and attack e5."],["Nc6",""],["d4",""],["exd4",""],
+   ["Nxd4",""],["Nf6","They attack e4."],
+   ["Nc3","Defend e4 by developing."],["Bb4","They pin the knight."],
+   ["Nxc6","Trade first so their pawn structure gets weaker."],["bxc6",""],
+   ["Bd3","Protect e4 and get ready to castle."],["d5",""],
+   ["exd5","Trade in the centre to open lines for your pieces."],["cxd5",""],
+   ["O-O","Castle. Both sides are developed; you have the healthier pawns."]]}
+ ]},
+ {id:"caro", name:"Caro-Kann", color:"b", style:"Safe and solid", start:"1.e4 c6", lines:[
+  {id:"ck-classical", name:"Classical (…Bf5)", moves:[
+   ["e4",""],["c6","Prepare …d5, backing it with the c-pawn."],
+   ["d4",""],["d5","Challenge their centre."],
+   ["Nc3","They defend e4."],["dxe4","Take, so their knight has to recapture."],
+   ["Nxe4",""],["Bf5","Get the light bishop out BEFORE …e6, or it gets locked behind your own pawns. It also hits the knight."],
+   ["Ng3","They chase your bishop."],["Bg6","Step back but stay on the good diagonal."],
+   ["h4","They threaten h5 to trap the bishop."],["h6","Make an escape square on h7."],
+   ["Nf3",""],["Nd7","Develop and stop Ne5. Next …Ngf6, …e6 and castle."]]},
+  {id:"ck-advance", name:"Advance (e5)", moves:[
+   ["e4",""],["c6",""],["d4",""],["d5",""],
+   ["e5","They push past, grabbing space."],["Bf5","Bishop out first, same idea as always."],
+   ["Nf3",""],["e6","Now close the door: the bishop is already outside."],
+   ["Be2",""],["c5","Attack the base of their pawn chain."],
+   ["O-O",""],["Nc6","Add pressure on d4."]]},
+  {id:"ck-exchange", name:"Exchange (exd5)", moves:[
+   ["e4",""],["c6",""],["d4",""],["d5",""],
+   ["exd5","They trade pawns."],["cxd5","Recapture with the c-pawn so you keep a pawn in the centre."],
+   ["Bd3",""],["Nc6","Develop and pressure d4."],
+   ["c3",""],["Nf6","Develop the knight; it guards d5 and the kingside."],
+   ["Bf4",""],["Bg4","Develop the bishop before …e6 locks it in."],
+   ["Qb3","They attack b7."],["Qd7","Protect b7 and keep the bishop on g4."]]}
+ ]},
+ {id:"scandi", name:"Scandinavian", color:"b", style:"Attacking", start:"1.e4 d5", lines:[
+  {id:"sd-qa5", name:"Main line (…Qa5)", moves:[
+   ["e4",""],["d5","Hit their e4 pawn right away."],
+   ["exd5",""],["Qxd5","Take back with the queen."],
+   ["Nc3","They gain time by attacking your queen."],["Qa5","The queen is safe on a5 and pins the knight."],
+   ["d4",""],["Nf6","Develop the knight."],
+   ["Nf3",""],["c6","Give the queen a retreat on c7 and stop Nb5 or Bb5."],
+   ["Bc4",""],["Bf5","Bishop out before …e6."],
+   ["Bd2","They unpin and threaten Nd5."],["e6","Solid. Next …Bb4 or …Nbd7 and castle."]]},
+  {id:"sd-qd6", name:"Modern queen (…Qd6)", moves:[
+   ["e4",""],["d5",""],["exd5",""],["Qxd5",""],
+   ["Nc3",""],["Qd6","The queen sits safely in the centre."],
+   ["d4",""],["Nf6","Develop the knight."],
+   ["Nf3",""],["a6","Stop Nb5 hitting your queen."]]},
+  {id:"sd-nf6", name:"Knight recapture (…Nf6)", moves:[
+   ["e4",""],["d5",""],["exd5",""],["Nf6","Take back with the knight instead, so the queen stays home."],
+   ["d4",""],["Nxd5","Win the pawn back with your knight."],
+   ["Nf3",""],["g6","Fianchetto: the bishop goes to g7."],
+   ["c4","They chase your knight."],["Nb6","Retreat to a safe square."],
+   ["Nc3",""],["Bg7","Bishop on the long diagonal hits d4. Castle next."]]}
+ ]},
+ {id:"italian-b", name:"Italian as Black", color:"b", style:"Safe and solid", start:"1.e4 e5 2.Nf3 Nc6 3.Bc4", lines:[
+  {id:"ib-piano", name:"Giuoco Piano", moves:[
+   ["e4",""],["e5","Take your share of the centre."],
+   ["Nf3",""],["Nc6","Defend e5 by developing."],
+   ["Bc4",""],["Bc5","Your bishop aims at f2, just like theirs aims at f7."],
+   ["c3",""],["Nf6","Develop and hit e4."],
+   ["d3",""],["d6","Support e5."],
+   ["O-O",""],["O-O","Castle. Next …a6 and …Ba7 so the bishop is safe from d4-d5 tricks."]]},
+  {id:"ib-d4", name:"When they push d4", moves:[
+   ["e4",""],["e5",""],["Nf3",""],["Nc6",""],["Bc4",""],["Bc5",""],
+   ["c3",""],["Nf6",""],
+   ["d4","They grab the centre."],["exd4","Take."],
+   ["cxd4",""],["Bb4+","Check, so they have to block."],
+   ["Bd2",""],["Bxd2+","Trade pieces; you are under less pressure."],
+   ["Nbxd2",""],["d5","Strike back in the centre. Equal game."]]},
+  {id:"ib-fried", name:"Stop the Fried Liver (Ng5)", moves:[
+   ["e4",""],["e5",""],["Nf3",""],["Nc6",""],["Bc4",""],
+   ["Nf6","Counterattack e4."],
+   ["Ng5","They attack f7 twice."],["d5","Block the bishop. The only good move."],
+   ["exd5",""],["Na5","Hit the bishop. Never …Nxd5?? here: Nxf7! is the Fried Liver attack."],
+   ["Bb5+",""],["c6","Block, and win time against the bishop."],
+   ["dxc6",""],["bxc6","Take back. Your pieces come out fast."],
+   ["Be2",""],["h6","Kick the knight. You are a pawn down but much more active."]]}
+ ]},
+ {id:"englund", name:"Englund Gambit", color:"b", style:"Gambits and traps", start:"1.d4 e5", lines:[
+  {id:"en-trap", name:"The famous trap", moves:[
+   ["d4",""],["e5","A cheeky gambit: you give a pawn for quick play."],
+   ["dxe5",""],["Nc6","Attack the pawn on e5."],
+   ["Nf3",""],["Qe7","Pile up on e5 and set the trap."],
+   ["Bf4","Natural, but a mistake."],["Qb4+","Check, and you hit b2 at the same time."],
+   ["Bd2",""],["Qxb2","Take the pawn and attack their rook."],
+   ["Bc3","They try to trap your queen."],["Bb4","Pin the bishop."],
+   ["Qd2",""],["Bxc3","Take."],
+   ["Qxc3",""],["Qc1#","Checkmate!"]]},
+  {id:"en-real", name:"When White knows it (Nc3)", moves:[
+   ["d4",""],["e5",""],["dxe5",""],["Nc6",""],
+   ["Nf3",""],["Qe7",""],
+   ["Nc3","Calm and strong. No trap now."],["Nxe5","Win the pawn back."],
+   ["Nxe5",""],["Qxe5","Take back. Material is level again."],
+   ["e4","They take the centre. You are fine but must develop fast."],["Bb4","Develop with a pin."]]}
+ ]}
+];
+
+var opIdle = new Chess();
+var op = null;              // {opening, lines, line(candidates), chess, color, ply, drill, tries, clean, done, busy}
+var opFilter = "All";
+var opProgress = loadJSON("chessCoach.openings.v1", {});
+function opSave(){ saveJSON("chessCoach.openings.v1", opProgress); }
+// Moves where a line gives no reason borrow the reason from another line with the same moves so far.
+(function(){
+  OPENINGS.forEach(function(o){
+    var map = {};
+    o.lines.forEach(function(l){ var k = ""; l.moves.forEach(function(m){ k += " " + m[0]; if (m[1] && !map[k]) map[k] = m[1]; }); });
+    o.lines.forEach(function(l){ var k = ""; l.moves.forEach(function(m){ k += " " + m[0]; if (!m[1] && map[k]) m[1] = map[k]; }); });
+  });
+})();
+function opLearned(lineId){ var p = opProgress[lineId]; return !!(p && p.days && p.days.length>=3); }
+function opLineState(lineId){
+  var p = opProgress[lineId];
+  if (!p) return {label:"New", n:0};
+  if (opLearned(lineId)) return {label:"Learned", n:3};
+  return {label:(p.days||[]).length + " of 3 days", n:(p.days||[]).length};
+}
+function opPct(o){
+  var n = 0; o.lines.forEach(function(l){ n += Math.min(3, opLineState(l.id).n); });
+  return Math.round(n / (o.lines.length*3) * 100);
+}
+function opStopTimer(){ if (op && op.timer){ clearTimeout(op.timer); op.timer = null; } }
+function opShowLibrary(){
+  opStopTimer(); op = null;
+  arrows = []; bestSquares = null; lastMoveSquares = null; selected = null; legalTargets = [];
+  ["opDetail","opRun","opHealthPanel"].forEach(function(id){ $(id).classList.add("hidden"); });
+  $("opLibrary").classList.remove("hidden");
+  var styles = ["All","Safe and solid","Attacking","Gambits and traps"];
+  $("opFilters").innerHTML = styles.map(function(st){
+    return "<button data-f=\"" + st + "\" aria-pressed=\"" + (st===opFilter) + "\">" + st + "</button>";
+  }).join("");
+  var html = "";
+  [["w","As White"],["b","As Black"]].forEach(function(g){
+    var items = OPENINGS.filter(function(o){ return o.color===g[0] && (opFilter==="All" || o.style===opFilter); });
+    if (!items.length) return;
+    html += "<div class=\"op-group\"><h3>" + g[1] + "</h3>";
+    items.forEach(function(o){
+      var pct = opPct(o), started = o.lines.some(function(l){ return opProgress[l.id]; });
+      html += "<button class=\"op-card\" data-op=\"" + o.id + "\"><span class=\"t\">" + escHtml(o.name) +
+        (pct===100 ? "<span class=\"op-tag\">Learned</span>" : started ? "<span class=\"op-tag\">Started</span>" :
+         o.style==="Gambits and traps" ? "<span class=\"op-tag\">Trap</span>" : "") + "</span>" +
+        "<small>" + escHtml(o.start) + "</small><small>" + o.lines.map(function(l){ return escHtml(l.name); }).join(" · ") + "</small>" +
+        "<span class=\"op-bar\" aria-label=\"" + pct + "% learned\"><i style=\"width:" + pct + "%\"></i></span></button>";
+    });
+    html += "</div>";
+  });
+  $("opList").innerHTML = html;
+  boardOrientation = "w";
+  render();
+}
+function opFind(id){ return OPENINGS.filter(function(o){ return o.id===id; })[0]; }
+function opShowDetail(o){
+  opStopTimer();
+  op = {opening:o, chess:new Chess(), color:o.color, ply:0, drill:false, lines:o.lines.slice(), line:null};
+  boardOrientation = o.color; arrows = []; lastMoveSquares = null; selected = null; legalTargets = [];
+  ["opLibrary","opRun","opHealthPanel"].forEach(function(id){ $(id).classList.add("hidden"); });
+  $("opDetail").classList.remove("hidden");
+  $("opTitle").textContent = o.name;
+  $("opSub").textContent = "You play " + (o.color==="w" ? "White" : "Black") + " · " + o.start + " · " + o.style;
+  $("opLines").innerHTML = o.lines.map(function(l){
+    var st = opLineState(l.id);
+    return "<div class=\"op-line\"><span class=\"nm\">" + (st.label==="Learned" ? "✓ " : "") + escHtml(l.name) +
+      "<small>" + st.label + " · " + Math.ceil(l.moves.length/2) + " moves</small></span>" +
+      "<button data-learn=\"" + l.id + "\">Learn</button><button class=\"primary\" data-drill=\"" + l.id + "\">Drill</button></div>";
+  }).join("");
+  render();
+}
+function opLineById(id){ var r = null; OPENINGS.forEach(function(o){ o.lines.forEach(function(l){ if (l.id===id) r = {o:o, l:l}; }); }); return r; }
+function opStart(o, lines, drill){
+  opStopTimer();
+  op = {opening:o, lines:lines, chess:new Chess(), color:o.color, ply:0, drill:drill, tries:0, clean:true,
+        done:false, busy:false, timer:null, feedback:"", note:""};
+  boardOrientation = o.color; arrows = []; bestSquares = null; lastMoveSquares = null; selected = null; legalTargets = [];
+  ["opLibrary","opDetail"].forEach(function(id){ $(id).classList.add("hidden"); });
+  $("opRun").classList.remove("hidden"); $("opHealthPanel").classList.remove("hidden");
+  opRender();
+  if (drill) opMaybeReply();
+}
+// Lines still matching the moves played so far.
+function opMatching(){
+  var h = op.chess.history();
+  return op.lines.filter(function(l){
+    if (l.moves.length < h.length) return false;
+    for (var i=0;i<h.length;i++) if (l.moves[i][0]!==h[i]) return false;
+    return true;
+  });
+}
+function opMine(ply){ return (ply%2===0) === (op.color==="w"); }
+function opMaybeReply(){
+  if (!op || !op.drill || op.done) return;
+  var match = opMatching(), ply = op.chess.history().length;
+  var alive = match.filter(function(l){ return l.moves.length > ply; });
+  if (!alive.length){ opFinish(); return; }
+  if (opMine(ply)){ opRender(); return; }
+  op.busy = true; opRender();
+  op.timer = setTimeout(function(){
+    if (!op) return;
+    var pick = alive[Math.floor(Math.random()*alive.length)];
+    var mv = op.chess.move(pick.moves[ply][0]);
+    op.busy = false; op.timer = null;
+    if (mv){ lastMoveSquares = {from:mv.from, to:mv.to}; op.theirNote = pick.moves[ply][1]; }
+    opMaybeReply();
+  }, 550);
+}
+function opTap(sq){
+  if (!op || !op.drill || op.busy || op.done || op.chess.turn()!==op.color) return;
+  var c = op.chess, pc = c.get(sq);
+  if (selected){
+    var t = legalTargets.filter(function(x){ return x.to===sq; })[0];
+    if (t){ opUserMove({from:selected, to:sq, promotion:"q"}); return; }
+  }
+  if (pc && pc.color===op.color){ selected = sq; legalTargets = c.moves({square:sq, verbose:true}); }
+  else { selected = null; legalTargets = []; }
+  render();
+}
+function opUserMove(mvObj){
+  var c = op.chess, ply = c.history().length;
+  selected = null; legalTargets = [];
+  var mv = c.move(mvObj);
+  if (!mv) { render(); return; }
+  var match = opMatching();
+  if (match.length){
+    op.tries = 0; op.theirNote = "";
+    op.feedback = "<b>✓ " + escHtml(mv.san) + ".</b> " + (match[0].moves[ply][1] || "");
+    arrows = []; lastMoveSquares = {from:mv.from, to:mv.to};
+    opMaybeReply();
+    return;
+  }
+  c.undo();
+  op.clean = false; op.tries++;
+  var wanted = op.lines.filter(function(l){
+    var h = c.history(); if (l.moves.length<=ply) return false;
+    for (var i=0;i<h.length;i++) if (l.moves[i][0]!==h[i]) return false; return true;
+  })[0];
+  var exp = wanted ? new Chess(c.fen()).move(wanted.moves[ply][0]) : null;
+  if (exp && op.tries>=2){
+    arrows = [{from:exp.from, to:exp.to, color:"#e8b34b"}];
+    op.feedback = "<b>Not " + escHtml(mv.san) + ".</b> The book move is <b>" + escHtml(exp.san) + "</b>: " + (wanted.moves[ply][1]||"") ;
+  } else {
+    op.feedback = "<b>Not " + escHtml(mv.san) + ".</b> " + (exp ? "Hint: move your " + NAMES[exp.piece] + "." : "") + " Try again.";
+  }
+  opRender();
+}
+function opFinish(){
+  op.done = true;
+  var h = op.chess.history(), finished = op.lines.filter(function(l){ return l.moves.length===h.length && opMatching().indexOf(l)>=0; })[0];
+  if (finished && op.drill){
+    var p = opProgress[finished.id] || {days:[], runs:0};
+    p.runs = (p.runs||0) + 1;
+    var today = new Date().toISOString().slice(0,10);
+    if (op.clean && p.days.indexOf(today)<0) p.days.push(today);
+    opProgress[finished.id] = p; opSave();
+    op.finishedLine = finished;
+  }
+  opRender();
+}
+// Development / safety checklist for the side you play.
+function opHealth(chess, color){
+  var hist = chess.history({verbose:true}).filter(function(m){ return m.color===color; });
+  var map = boardMap(chess), home = color==="w" ? {b1:"n",g1:"n",c1:"b",f1:"b"} : {b8:"n",g8:"n",c8:"b",f8:"b"};
+  var out = 0; Object.keys(home).forEach(function(sq){ var pc = map[sq]; if (!(pc && pc.color===color && pc.type===home[sq])) out++; });
+  var centre = hist.some(function(m){ return m.piece==="p" && "cdef".indexOf(m.from[0])>=0 && "cdef".indexOf(m.to[0])>=0; });
+  var castled = hist.some(function(m){ return m.flags.indexOf("k")>=0 || m.flags.indexOf("q")>=0; });
+  // A piece moved twice early without being chased (retreating from an attack is fine).
+  var twice = false, seen = {}, replay = new Chess(), n = 0;
+  chess.history({verbose:true}).forEach(function(m){
+    if (m.color===color && n<8){
+      n++;
+      if (m.piece!=="p" && m.piece!=="k" && !m.captured && seen[m.from]){
+        var mp = boardMap(replay), chased = (attackMap(mp)[m.from]||[]).some(function(a){ return a.color!==color; });
+        if (!chased) twice = true;
+      }
+      seen[m.to] = 1;
+    }
+    replay.move(m.san);
+  });
+  var hang = hangingPieces(map, attackMap(map), color).filter(function(h){ return h.value>=300; });
+  return [
+    [centre ? "ok" : "wait", "Centre pawn played"],
+    [out>=4 ? "ok" : "wait", "Knights and bishops out (" + out + " of 4)"],
+    [castled ? "ok" : "wait", "King castled"],
+    [twice ? "bad" : "ok", twice ? "A piece moved twice before the others came out" : "No piece moved twice early"],
+    [hang.length ? "bad" : "ok", hang.length ? "Your " + NAMES[hang[0].type] + " on " + hang[0].square + " is hanging" : "Nothing hanging"]
+  ];
+}
+function opMovesHtml(line, upto){
+  return line.moves.map(function(m,i){
+    var num = i%2===0 ? (i/2+1) + "." : "";
+    return "<span class=\"" + (opMine(i) ? "mine " : "") + (i===upto-1 ? "cur" : i>=upto ? "todo" : "") + "\">" + num + escHtml(m[0]) + "</span>";
+  }).join(" ");
+}
+function opRender(){
+  if (!op) return;
+  var o = op.opening, h = op.chess.history(), ply = h.length, btns = "", body = "", head = "";
+  var match = opMatching(), line = match[0] || op.lines[0];
+  if (!op.drill){
+    // Learn: step through one line with the reason for every move.
+    head = "Learn: " + line.name;
+    var m = line.moves[ply-1];
+    body = "<p>" + (ply ? "<b>" + (opMine(ply-1) ? "You: " : "They: ") + escHtml(m[0]) + ".</b> " + (m[1]||"") :
+      "Step through the line. Every move you'll play comes with the reason for it.") + "</p>" +
+      "<div class=\"op-moves\">" + opMovesHtml(line, ply) + "</div>";
+    var nx = line.moves[ply];
+    if (nx){ var t = new Chess(op.chess.fen()).move(nx[0]); arrows = t ? [{from:t.from, to:t.to, color: opMine(ply) ? "#7fc97f" : "#e8b34b"}] : []; }
+    else arrows = [];
+    btns = "<button data-op-step=\"-1\"" + (ply<=0 ? " disabled" : "") + ">◀</button>" +
+      "<button class=\"primary\" data-op-step=\"1\"" + (ply>=line.moves.length ? " disabled" : "") + ">Next move ▶</button>" +
+      "<button data-op-drill=\"" + line.id + "\">Drill this line</button>";
+  } else if (op.done){
+    head = op.finishedLine ? "Line complete: " + op.finishedLine.name : "Line complete";
+    var p = op.finishedLine ? opProgress[op.finishedLine.id] : null;
+    body = (op.feedback ? "<p>" + op.feedback + "</p>" : "") +
+      "<p>" + (op.clean ? "<b>Clean run!</b> " : "Done, with some help. ") +
+      (p ? "Learned on " + p.days.length + " of 3 days" + (p.days.length>=3 ? " ✓" : "") + "." : "") + "</p>" +
+      "<div class=\"op-moves\">" + opMovesHtml(op.finishedLine || line, ply) + "</div>" +
+      "<p class=\"muted\">Keep playing from here against the bot to practise the middlegame plans.</p>";
+    btns = "<button class=\"primary\" data-op-again=\"1\">Drill again</button><button data-op-playon=\"1\">Play on from here</button>";
+  } else {
+    head = "Drill: " + o.name;
+    var yourTurn = op.chess.turn()===op.color;
+    body = (op.theirNote && !yourTurn ? "" : "") +
+      (op.feedback ? "<p>" + op.feedback + "</p>" : "<p class=\"muted\">Play " + (op.color==="w" ? "White's" : "Black's") +
+        " moves from memory. The coach plays the common replies.</p>") +
+      (op.theirNote && yourTurn ? "<p class=\"muted\"><b>They played " + escHtml(h[ply-1]) + ".</b> " + op.theirNote + "</p>" : "") +
+      "<p><b>" + (op.busy ? "Coach is moving…" : yourTurn ? "Your move." : "") + "</b></p>" +
+      "<div class=\"op-moves\">" + h.map(function(s,i){ return "<span class=\"" + (opMine(i) ? "mine" : "") + (i===ply-1 ? " cur" : "") + "\">" + (i%2===0 ? (i/2+1)+"." : "") + escHtml(s) + "</span>"; }).join(" ") + "</div>";
+    btns = "<button data-op-hint=\"1\">Show the move</button><button data-op-restart=\"1\">Restart</button>";
+  }
+  $("opRunHead").textContent = head;
+  $("opRunBody").innerHTML = body;
+  $("opRunBtns").innerHTML = btns;
+  $("opRun").className = "panel verdict" + (op.done ? " great" : "");
+  $("opHealth").innerHTML = opHealth(op.chess, op.color).map(function(r){
+    return "<div><span class=\"ic " + r[0] + "\">" + (r[0]==="ok" ? "✓" : r[0]==="bad" ? "!" : "○") + "</span>" + escHtml(r[1]) + "</div>";
+  }).join("");
+  render();
+}
+function opPlayOn(){
+  var hist = op.chess.history();
+  game = new Chess(); hist.forEach(function(s){ game.move(s); });
+  userColor = op.color; boardOrientation = op.color; puzzle = null;
+  selected = null; legalTargets = []; arrows = []; bestSquares = null; preAnalysis = null; tactic = null; pendingSafety = null;
+  var last = game.history({verbose:true}).slice(-1)[0];
+  lastMoveSquares = last ? {from:last.from, to:last.to} : null;
+  resetCounters(); gameRecorded = false;
+  $("blunderActions").classList.add("hidden"); $("puzzleActions").classList.add("hidden");
+  switchMode("coach");
+  if (game.turn()===userColor){
+    phase = "user";
+    setVerdict("", "Your move", "<p class=\"muted\">The book line is over. Now play it yourself: finish developing, castle, and keep checking for loose pieces.</p>");
+    render(); prepareUserTurn();
+  } else {
+    setVerdict("", "Bot to move", "<p class=\"muted\">The book line is over. The bot plays on from here.</p>");
+    render(); botMove();
+  }
+}
+function onOpClick(e){
+  var b = e.target.closest("button");
+  if (!b) return;
+  var d = b.dataset;
+  if (d.f){ opFilter = d.f; opShowLibrary(); return; }
+  if (d.op){ opShowDetail(opFind(d.op)); return; }
+  if (d.learn){ var r = opLineById(d.learn); opStart(r.o, [r.l], false); return; }
+  if (d.drill || d.opDrill){ var r2 = opLineById(d.drill || d.opDrill); opStart(r2.o, [r2.l], true); return; }
+  if (!op) return;
+  if (d.opStep){
+    var line = op.lines[0], ply = op.chess.history().length;
+    if (d.opStep==="1" && line.moves[ply]){ var mv = op.chess.move(line.moves[ply][0]); if (mv) lastMoveSquares = {from:mv.from, to:mv.to}; }
+    else if (d.opStep==="-1"){ op.chess.undo(); var hv = op.chess.history({verbose:true}).slice(-1)[0]; lastMoveSquares = hv ? {from:hv.from, to:hv.to} : null; }
+    opRender(); return;
+  }
+  if (d.opHint){
+    var ply2 = op.chess.history().length, w = opMatching().filter(function(l){ return l.moves.length>ply2; })[0];
+    if (w && op.chess.turn()===op.color){
+      var t = new Chess(op.chess.fen()).move(w.moves[ply2][0]);
+      arrows = [{from:t.from, to:t.to, color:"#e8b34b"}]; op.clean = false;
+      op.feedback = "Play <b>" + escHtml(t.san) + "</b>. " + (w.moves[ply2][1]||"");
+      opRender();
+    }
+    return;
+  }
+  if (d.opRestart || d.opAgain){ opStart(op.opening, op.lines, true); return; }
+  if (d.opPlayon){ opPlayOn(); return; }
 }
 function showHint(){
   if (phase!=="user" || settings.wheels==="test"){
@@ -3041,11 +3551,16 @@ function renderStats(){
 function switchMode(next){
   mode = next;
   document.body.classList.toggle("mode-review", next==="review");
-  ["coach","review","stats"].forEach(function(m){
+  ["coach","review","openings","stats"].forEach(function(m){
     $("tab-"+m).setAttribute("aria-selected", m===next ? "true" : "false");
     $("view-"+m).classList.toggle("hidden", m!==next);
   });
   if (next==="stats") renderStats();
+  if (next!=="openings" && op) opStopTimer();
+  if (next==="openings"){
+    if (op){ boardOrientation = op.color; if (op.busy){ op.busy = false; opMaybeReply(); } else if (!$("opRun").classList.contains("hidden")) opRender(); }
+    else { opShowLibrary(); }
+  }
   if (next==="coach" && puzzle){
     // keep puzzle board
   } else if (next==="review" && review){
@@ -3074,7 +3589,7 @@ function applySettingsToUI(){
   }[settings.wheels];
 }
 function wire(){
-  ["coach","review","stats"].forEach(function(m){
+  ["coach","review","openings","stats"].forEach(function(m){
     $("tab-"+m).addEventListener("click", function(){ switchMode(m); });
   });
   initBoardPointer();
@@ -3148,6 +3663,10 @@ function wire(){
   $("revNext").addEventListener("click", function(){ if (review){ review.navigated = true; showReviewMove(review.cursor+1); } });
   $("moveCard").addEventListener("click", onMoveCardClick);
   $("verdictPanel").addEventListener("click", onVerdictClick);
+  $("view-openings").addEventListener("click", onOpClick);
+  $("opBack").addEventListener("click", opShowLibrary);
+  $("opRunBack").addEventListener("click", function(){ if (op) opShowDetail(op.opening); else opShowLibrary(); });
+  $("opDrillAll").addEventListener("click", function(){ if (op) opStart(op.opening, op.opening.lines.slice(), true); });
   $("dangerBtn").addEventListener("click", function(){ setDanger(!settings.danger); });
   $("optSafety").addEventListener("change", function(e){ settings.safety = e.target.checked; persistSettings(); });
   $("optAlerts").addEventListener("change", function(e){ settings.alerts = e.target.checked; persistSettings(); });
