@@ -84,7 +84,7 @@
   .board-shell{flex:1;min-width:0}
   .player-line{display:flex;justify-content:space-between;align-items:center;gap:8px;
     font-size:14px;font-weight:700;padding:4px 2px;min-height:30px}
-  .player-line .captured{font-size:17px;letter-spacing:-2px;font-weight:400}
+  .player-line .captured{font-size:17px;font-weight:400;white-space:nowrap}
   .player-line .mat{color:var(--muted);font-size:12px}
   .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;
     box-shadow:0 10px 30px rgba(0,0,0,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -93,10 +93,16 @@
   .sq .coord{position:absolute;font-size:10px;font-weight:700;opacity:.85;pointer-events:none}
   .sq.light .coord{color:var(--sq-dark)} .sq.dark .coord{color:var(--sq-light)}
   .coord.file{right:3px;bottom:2px} .coord.rank{left:3px;top:2px}
-  .piece{font-size:min(9.5vw,58px);line-height:1;pointer-events:none;z-index:3}
-  @media (min-width:881px){ .piece{font-size:56px} }
-  .piece.w{color:#fafafa;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.55)}
-  .piece.b{color:#161616;text-shadow:0 1px 2px rgba(255,255,255,.35)}
+  .piece{width:86%;height:86%;pointer-events:none;z-index:3;display:block}
+  .piece svg,.drag-ghost svg{width:100%;height:100%;display:block;overflow:visible}
+  .sq.movable{touch-action:none;cursor:grab}
+  .sq.drag-src .piece{opacity:.3}
+  .sq.drag-over::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+    box-shadow:inset 0 0 0 4px rgba(255,255,255,.75)}
+  .drag-ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);
+    filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));cursor:grabbing}
+  .mini-piece{display:inline-block;width:17px;height:17px;vertical-align:middle;margin-right:-4px}
+  .mini-piece svg{width:100%;height:100%;display:block}
   .sq.last::before,.sq.selected::before,.sq.check::before,.sq.threat-mine::before,
   .sq.threat-theirs::before,.sq.vision::before,.sq.best-from::before,.sq.best-to::before{
     content:"";position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -115,7 +121,8 @@
   svg.arrows{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
   .promo{position:absolute;inset:0;background:rgba(10,14,11,.72);z-index:6;display:flex;
     align-items:center;justify-content:center;gap:10px}
-  .promo button{font-size:44px;width:72px;height:72px;line-height:1;background:var(--panel)}
+  .promo button{width:72px;height:72px;padding:8px;line-height:1;background:var(--panel)}
+  .promo button svg{width:100%;height:100%;display:block}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
   .verdict{border-left:6px solid var(--line)}
   .verdict.good{border-left-color:var(--good)} .verdict.great{border-left-color:var(--great)}
@@ -197,7 +204,7 @@
           <div class="player-line"><span id="bottomName">You</span><span><span class="captured" id="bottomCaptured"></span> <span class="mat" id="bottomMat"></span></span></div>
         </div>
       </div>
-      <p class="kbd-hint" id="boardHint">Tap a piece, then tap where it goes. Tap any piece with “Piece vision” on to see what it sees and who sees it.</p>
+      <p class="kbd-hint" id="boardHint">Drag a piece, or tap it and then tap where it goes. Tap any piece with “Piece vision” on to see what it sees and who sees it.</p>
       <div class="panel hidden" id="movesPanel">
         <h2>Moves</h2>
         <div class="moves" id="moveList"></div>
@@ -342,6 +349,31 @@ var Chess=function(r){var u="b",s="w",l=-1,_="p",A="n",S="b",m="r",y="q",p="k",t
 var VALUES = {p:100, n:320, b:330, r:500, q:900, k:20000};
 var NAMES  = {p:"pawn", n:"knight", b:"bishop", r:"rook", q:"queen", k:"king"};
 var GLYPH  = {k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟"};
+// Flat, unornamented piece shapes (45x45 viewBox). "D" marks detail lines drawn
+// in the contrasting colour so pieces stay readable on both square colours.
+var PIECE_SHAPES = {
+  p: '<circle cx="22.5" cy="14" r="5.5"/><path d="M16.5 34 L19 22.5 Q22.5 20.5 26 22.5 L28.5 34 Z"/>',
+  r: '<path d="M13 9 h4.5 v3.5 h3 v-3.5 h4 v3.5 h3 v-3.5 h4.5 v8 l-3 2.5 v12.5 h-13 v-12.5 l-3 -2.5 Z"/>' +
+     '<path d="M14 31.5 h17 v3 h-17 Z"/>',
+  n: '<path d="M14.5 34 C14.5 27 16 24 20 20.5 L13.5 23.5 C11 23.5 9.5 21.5 10.5 19 L17.5 11 L18 7 L21.5 9.5 C29.5 10 33 16.5 32.5 24 L31.5 34 Z"/>' +
+     '<circle class="D" cx="18.5" cy="14.5" r="1.4"/>',
+  b: '<circle cx="22.5" cy="8.5" r="2.6"/><path d="M22.5 11.5 C30 16.5 30.5 24.5 27.5 29 L17.5 29 C14.5 24.5 15 16.5 22.5 11.5 Z"/>' +
+     '<path d="M16 29 h13 v4.5 h-13 Z"/><path class="DL" d="M25.5 16.5 L21 22"/>',
+  q: '<circle cx="10.5" cy="13" r="2.4"/><circle cx="22.5" cy="9" r="2.4"/><circle cx="34.5" cy="13" r="2.4"/>' +
+     '<path d="M10.5 13 L15 28.5 L30 28.5 L34.5 13 L28 21.5 L22.5 9 L17 21.5 Z"/><path d="M15 28.5 L14 33.5 h17 l-1 -5 Z"/>',
+  k: '<path d="M21.2 4 h2.6 v3 h3 v2.6 h-3 v3.4 h-2.6 v-3.4 h-3 v-2.6 h3 Z"/>' +
+     '<path d="M22.5 13 C31.5 13 33.5 20.5 29.5 28.5 L15.5 28.5 C11.5 20.5 13.5 13 22.5 13 Z"/><path d="M15.5 28.5 L14 33.5 h17 l-1.5 -5 Z"/>'
+};
+function pieceSVG(type, color){
+  var fill = color==="w" ? "#f6f4ef" : "#2a2a2c";
+  var line = color==="w" ? "#262626" : "#0b0b0b";
+  var detail = color==="w" ? "#262626" : "#e9e7e1";
+  return '<svg viewBox="0 0 45 45" aria-hidden="true">' +
+    '<g fill="' + fill + '" stroke="' + line + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' +
+    PIECE_SHAPES[type].replace(/class="D"/g, 'fill="' + detail + '" stroke="none"')
+                      .replace(/class="DL"/g, 'fill="none" stroke="' + detail + '"') +
+    '<rect x="10" y="34.5" width="25" height="4.5" rx="1.6"/></g></svg>';
+}
 var FILES = "abcdefgh";
 function $(id){ return document.getElementById(id); }
 function sqName(f,r){ return FILES[f] + (r+1); }              // f,r 0-based, r0 = rank1
@@ -788,7 +820,7 @@ var SF_URLS = [
   "https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js",
   "https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js"
 ];
-var sf = { worker:null, ready:false, failed:false, queue:[], current:null, lastInfo:null };
+var sf = { worker:null, ready:false, failed:false, queue:[], current:null, lastInfo:null, stale:0 };
 function setEngineStatus(text, cls){
   $("engineStatus").textContent = text;
   $("enginePill").className = "pill" + (cls ? " "+cls : "");
@@ -815,13 +847,16 @@ function loadStockfish(){
       worker.onmessage = function(e){
         var line = String(e.data);
         if (line.indexOf("uciok")===0){
-          sfSend("setoption name Threads value 1");
-          sfSend("setoption name Hash value 32");
+          // This asm.js build is fixed at Threads 1 / Hash 16; asking for a bigger
+          // hash makes it hang before "readyok", so don't touch either option.
           sfSend("isready");
         } else if (line.indexOf("readyok")===0 && !booted){
           booted = true; clearTimeout(bootTimer);
           sf.ready = true;
           setEngineStatus("Stockfish ready", "ok");
+          sfPump();
+        } else if (sf.stale && line.indexOf("bestmove ")===0){
+          sf.stale--;   // late reply from a search we already gave up on
           sfPump();
         } else if (sf.current){
           if (line.indexOf("info ")===0 && line.indexOf(" score ")>0) sf.lastInfo = line;
@@ -861,14 +896,18 @@ function parseSfResult(fen, bestUci, infoLine){
     bestSan:bestSan, engine:"stockfish"};
 }
 function sfPump(){
-  if (!sf.ready || sf.current || !sf.queue.length) return;
+  if (!sf.ready || sf.current || sf.stale || !sf.queue.length) return;
   var job = sf.queue.shift();
   sf.current = job; sf.lastInfo = null;
   sfSend("setoption name Skill Level value " + (job.skill!=null ? job.skill : 20));
   sfSend("position fen " + job.fen);
   sfSend("go movetime " + job.movetime);
   setTimeout(function(){
-    if (sf.current===job){ sf.current=null; sfSend("stop"); job.resolve(null); sfPump(); }
+    if (sf.current===job){
+      sf.current=null; sf.stale++; sfSend("stop"); job.resolve(null);
+      // If the engine never answers the stop, don't let the queue stall.
+      setTimeout(function(){ if (sf.stale){ sf.stale = 0; sfPump(); } }, 3000);
+    }
   }, job.movetime + 6000);
 }
 function analyzeStockfish(fen, movetime, skill){
@@ -1027,10 +1066,11 @@ function render(){
       if (pc){
         var span = document.createElement("span");
         span.className = "piece " + pc.color;
-        span.textContent = GLYPH[pc.type];
+        span.innerHTML = pieceSVG(pc.type, pc.color);
         div.appendChild(span);
       }
-      div.addEventListener("click", function(){ onSquareTap(sq); });
+      if (pc && canPickUp(chess, pc)) div.classList.add("movable");
+      if (drag && drag.from===sq && drag.active) div.classList.add("drag-src");
       boardEl.appendChild(div);
     });
   });
@@ -1073,7 +1113,7 @@ function render(){
     promo.className = "promo";
     ["q","r","b","n"].forEach(function(t){
       var b = document.createElement("button");
-      b.textContent = GLYPH[t]; b.setAttribute("aria-label","Promote to "+NAMES[t]);
+      b.innerHTML = pieceSVG(t, userColor); b.setAttribute("aria-label","Promote to "+NAMES[t]);
       b.addEventListener("click", function(){ finishPromotion(t); });
       promo.appendChild(b);
     });
@@ -1100,8 +1140,8 @@ function renderPlayerLines(map){
   ["q","r","b","n","p"].forEach(function(t){
     var missingB = Math.max(0, startCount[t]-count.b[t]);
     var missingW = Math.max(0, startCount[t]-count.w[t]);
-    for (var i=0;i<missingB;i++) capturedByWhite.push(GLYPH[t]);
-    for (var i2=0;i2<missingW;i2++) capturedByBlack.push(GLYPH[t]);
+    for (var i=0;i<missingB;i++) capturedByWhite.push('<span class="mini-piece">'+pieceSVG(t,"b")+'</span>');
+    for (var i2=0;i2<missingW;i2++) capturedByBlack.push('<span class="mini-piece">'+pieceSVG(t,"w")+'</span>');
   });
   var topColor = opp(boardOrientation), botColor = boardOrientation;
   function nameFor(c){
@@ -1111,8 +1151,8 @@ function renderPlayerLines(map){
   }
   $("topName").textContent = nameFor(topColor);
   $("bottomName").textContent = nameFor(botColor);
-  $("topCaptured").textContent = topColor==="w" ? capturedByWhite.join("") : capturedByBlack.join("");
-  $("bottomCaptured").textContent = botColor==="w" ? capturedByWhite.join("") : capturedByBlack.join("");
+  $("topCaptured").innerHTML = topColor==="w" ? capturedByWhite.join("") : capturedByBlack.join("");
+  $("bottomCaptured").innerHTML = botColor==="w" ? capturedByWhite.join("") : capturedByBlack.join("");
   var diff = Math.round((matW-matB)/100);
   $("topMat").textContent = (topColor==="w" ? diff : -diff) > 0 ? "+"+Math.abs(diff) : "";
   $("bottomMat").textContent = (botColor==="w" ? diff : -diff) > 0 ? "+"+Math.abs(diff) : "";
@@ -1213,6 +1253,84 @@ function warnIfHanging(){
       (h.undefended ? " and nothing defends it." : " and it's defended fewer times than attacked.") +
       " Save it, defend it, or make a bigger threat.</p>");
   }
+}
+/* ---------- pointer input: tap or drag ---------- */
+var drag = null; // {from, pointerId, x0, y0, active, ghost, over, handledOnDown}
+function canPickUp(chess, pc){
+  return mode!=="review" && (phase==="user" || phase==="puzzle") && !pendingPromo &&
+    pc.color===userColor && chess.turn()===userColor;
+}
+function squareAtPoint(x, y){
+  var rect = $("board").getBoundingClientRect();
+  if (x<rect.left || y<rect.top || x>=rect.right || y>=rect.bottom) return null;
+  var fi = Math.floor((x-rect.left)/rect.width*8), ri = Math.floor((y-rect.top)/rect.height*8);
+  fi = Math.max(0, Math.min(7, fi)); ri = Math.max(0, Math.min(7, ri));
+  var f = boardOrientation==="w" ? fi : 7-fi, r = boardOrientation==="w" ? 7-ri : ri;
+  return sqName(f, r);
+}
+function setDragOver(sq){
+  if (!drag || drag.over===sq) return;
+  var el = drag.over && document.querySelector('#board [data-square="'+drag.over+'"]');
+  if (el) el.classList.remove("drag-over");
+  drag.over = sq;
+  el = sq && sq!==drag.from && document.querySelector('#board [data-square="'+sq+'"]');
+  if (el) el.classList.add("drag-over");
+}
+function endDrag(){
+  if (drag && drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+  drag = null;
+}
+function initBoardPointer(){
+  var boardEl = $("board");
+  boardEl.addEventListener("pointerdown", function(e){
+    if (e.button!==0 || e.target.closest(".promo")) return;
+    var sq = squareAtPoint(e.clientX, e.clientY);
+    if (!sq) return;
+    var chess = currentChess(), pc = boardMap(chess)[sq];
+    drag = {from:sq, pointerId:e.pointerId, x0:e.clientX, y0:e.clientY, active:false,
+            ghost:null, over:null, handledOnDown:false, piece:pc};
+    if (pc && canPickUp(chess, pc)){
+      e.preventDefault();
+      try{ boardEl.setPointerCapture(e.pointerId); }catch(err){}
+      if (selected!==sq) onSquareTap(sq);   // select now so targets show while dragging
+      drag.handledOnDown = true;
+    }
+  });
+  boardEl.addEventListener("pointermove", function(e){
+    if (!drag || e.pointerId!==drag.pointerId || !drag.handledOnDown) return;
+    var dx = e.clientX-drag.x0, dy = e.clientY-drag.y0;
+    if (!drag.active){
+      if (dx*dx+dy*dy < 36) return;
+      drag.active = true;
+      var size = boardEl.getBoundingClientRect().width/8;
+      var g = document.createElement("div");
+      g.className = "drag-ghost";
+      g.style.width = (size*0.95)+"px"; g.style.height = (size*0.95)+"px";
+      g.innerHTML = pieceSVG(drag.piece.type, drag.piece.color);
+      document.body.appendChild(g);
+      drag.ghost = g;
+      var src = boardEl.querySelector('[data-square="'+drag.from+'"]');
+      if (src) src.classList.add("drag-src");
+    }
+    e.preventDefault();
+    drag.ghost.style.left = e.clientX+"px"; drag.ghost.style.top = e.clientY+"px";
+    setDragOver(squareAtPoint(e.clientX, e.clientY));
+  });
+  boardEl.addEventListener("pointerup", function(e){
+    if (!drag || e.pointerId!==drag.pointerId) return;
+    var d = drag, sq = squareAtPoint(e.clientX, e.clientY);
+    endDrag();
+    if (d.active){
+      // Dropped: try the move; anything else snaps back with the piece still selected.
+      if (sq && sq!==d.from && legalTargets.some(function(m){ return m.to===sq; })) onSquareTap(sq);
+      else render();
+    } else if (!d.handledOnDown && sq){
+      onSquareTap(sq);
+    }
+  });
+  boardEl.addEventListener("pointercancel", function(){
+    if (drag && drag.active){ endDrag(); render(); } else endDrag();
+  });
 }
 function onSquareTap(sq){
   if (mode==="review"){
@@ -1829,6 +1947,7 @@ function wire(){
   ["coach","review","stats"].forEach(function(m){
     $("tab-"+m).addEventListener("click", function(){ switchMode(m); });
   });
+  initBoardPointer();
   $("newGameBtn").addEventListener("click", newGame);
   $("takebackBtn").addEventListener("click", takeback);
   $("hintBtn").addEventListener("click", showHint);
