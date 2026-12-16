@@ -1732,6 +1732,7 @@ function finishPromotion(type){
 function doUserMove(moveObj, skipSafety){
   if (phase==="user" && !skipSafety && safetyCheck(moveObj)) return;
   pendingSafety = null;
+  if (explain && explain.mode==="coach") explain = null;
   var fenBefore = game.fen();
   var mv = game.move(moveObj);
   if (!mv) return;
