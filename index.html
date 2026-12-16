@@ -29,20 +29,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>Chess Coach — spot the tactic</title>
 <style>
   :root{
-    --bg:#141a16; --panel:#1d2620; --panel2:#232f27; --ink:#eef2ea; --muted:#a9b8ab;
-    --line:#33453a; --accent:#e8b34b; --accent-ink:#241a05;
-    --good:#7fc97f; --great:#4fc3d9; --inacc:#e8d44b; --mistake:#eda13c; --blunder:#e5534b;
-    --sq-light:#eaeed2; --sq-dark:#769656;
-    --radius:14px;
-  }
-  @media (prefers-color-scheme: light){
-    :root{ --bg:#e9ede4; --panel:#f7f9f3; --panel2:#eef2e8; --ink:#1c261e; --muted:#5a6b5d;
-      --line:#c9d4c6; --accent:#b97f14; --accent-ink:#fff8ea; }
+    --bg:#302e2b; --panel:#262522; --panel2:#3a3835; --ink:#f3f2ef; --muted:#b5b3ae;
+    --line:#4a4743; --accent:#81b64c; --accent-ink:#fff;
+    --good:#81b64c; --great:#5bc0de; --inacc:#f2c94c; --mistake:#f0a04b; --blunder:#e5534b;
+    --sq-light:#ebecd0; --sq-dark:#739552;
+    --radius:10px;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -60,7 +56,7 @@
     border-radius:10px;padding:9px 11px;min-height:40px;width:100%}
   textarea{min-height:84px;resize:vertical;font-size:13px}
   label{font-size:13px;color:var(--muted);display:block;margin:0 0 4px}
-  h1{font-family:Georgia,"Times New Roman",serif;font-size:26px;margin:0;font-weight:600;letter-spacing:.2px}
+  h1{font-size:24px;margin:0;font-weight:800;letter-spacing:-.2px}
   h2{font-size:16px;margin:0 0 8px}
   h3{font-size:14px;margin:14px 0 6px}
   .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
@@ -82,18 +78,25 @@
   .eval-white{position:absolute;left:0;right:0;bottom:0;background:#f4f4f0;transition:height .5s ease}
   .eval-num{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
   .board-shell{flex:1;min-width:0}
-  .player-line{display:flex;justify-content:space-between;align-items:center;gap:8px;
-    font-size:14px;font-weight:700;padding:4px 2px;min-height:30px}
+  .player-line{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;padding:5px 0;min-height:44px}
+  .player-line .avatar{flex:0 0 34px;height:34px;border-radius:4px;background:#595651;display:flex;align-items:center;justify-content:center}
+  .player-line .avatar svg{width:80%;height:80%}
+  .player-line .who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+  .player-line .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player-line .who .cap{display:flex;align-items:center;gap:4px;min-height:16px}
+  .clock{flex:0 0 auto;min-width:92px;text-align:right;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;
+    padding:4px 10px;border-radius:4px;background:#262522;color:#8b8884}
+  .clock.on{background:#fff;color:#262421}
   .player-line .captured{font-size:17px;font-weight:400;white-space:nowrap}
   .player-line .mat{color:var(--muted);font-size:12px}
-  .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;
-    box-shadow:0 10px 30px rgba(0,0,0,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .board{position:relative;width:100%;aspect-ratio:1/1;border-radius:4px;overflow:hidden;
+    box-shadow:0 6px 18px rgba(0,0,0,.4);touch-action:manipulation;user-select:none;-webkit-user-select:none}
   .sq{position:absolute;width:12.5%;height:12.5%;display:flex;align-items:center;justify-content:center}
   .sq.light{background:var(--sq-light)} .sq.dark{background:var(--sq-dark)}
-  .sq .coord{position:absolute;font-size:10px;font-weight:700;opacity:.85;pointer-events:none}
+  .sq .coord{position:absolute;font-size:clamp(9px,1.6vmin,14px);font-weight:800;pointer-events:none}
   .sq.light .coord{color:var(--sq-dark)} .sq.dark .coord{color:var(--sq-light)}
   .coord.file{right:3px;bottom:2px} .coord.rank{left:3px;top:2px}
-  .piece{width:86%;height:86%;pointer-events:none;z-index:3;display:block}
+  .piece{width:96%;height:96%;pointer-events:none;z-index:3;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.22))}
   .piece svg,.drag-ghost svg{width:100%;height:100%;display:block;overflow:visible}
   .sq.movable{touch-action:none;cursor:grab}
   .sq.drag-src .piece{opacity:.3}
@@ -106,7 +109,7 @@
   .sq.last::before,.sq.selected::before,.sq.check::before,.sq.threat-mine::before,
   .sq.threat-theirs::before,.sq.vision::before,.sq.best-from::before,.sq.best-to::before{
     content:"";position:absolute;inset:0;z-index:1;pointer-events:none}
-  .sq.last::before{background:rgba(232,179,75,.45)}
+  .sq.last::before{background:rgba(255,255,51,.5)}
   .sq.selected::before{background:rgba(79,195,217,.55)}
   .sq.check::before{background:radial-gradient(circle,rgba(229,83,75,.95),rgba(229,83,75,.25) 70%)}
   .sq.threat-mine::before{background:rgba(229,83,75,.42)}
@@ -216,7 +219,7 @@
   .player-line{min-height:26px;padding:2px}
   .board-row{justify-content:center}
   /* Board never taller than the viewport minus the header, tabs and name lines. */
-  .board-shell{flex:1 1 auto;width:100%;--chrome:190px;
+  .board-shell{flex:1 1 auto;width:100%;--chrome:216px;
     max-width:max(260px, calc(100vh - var(--chrome) - 22px));
     max-width:max(260px, calc(100svh - var(--chrome) - 22px))}
   .eval-bar{min-height:120px}
@@ -237,7 +240,9 @@
     .eval-wrap{gap:3px} .eval-bar{width:12px} .eval-num{font-size:10px;min-width:26px}
     .board-row{gap:6px}
     /* Leave room under the board for the verdict on phones. */
-    .board-shell{--chrome:330px}
+    .board-shell{--chrome:350px}
+    .clock{min-width:74px;font-size:18px;padding:3px 8px}
+    .player-line{min-height:38px;padding:3px 0} .player-line .avatar{flex-basis:30px;height:30px}
     /* Phones: board, then the coach verdict, then the move list. */
     .layout{display:flex;flex-direction:column;gap:10px}
     .layout > section:first-child{display:contents}
@@ -340,6 +345,10 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="pgW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcdad5"/></linearGradient>
+  <linearGradient id="pgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e6a66"/><stop offset="1" stop-color="#3b3936"/></linearGradient>
+</defs></svg>
 <div class="wrap">
   <header class="top">
     <div>
@@ -364,9 +373,9 @@
           <div class="eval-num" id="evalNum">0.0</div>
         </div>
         <div class="board-shell">
-          <div class="player-line"><span id="topName">Bot</span><span><span class="captured" id="topCaptured"></span> <span class="mat" id="topMat"></span></span></div>
+          <div class="player-line"><span class="avatar" id="topAvatar"></span><span class="who"><b id="topName">Bot</b><span class="cap"><span class="captured" id="topCaptured"></span><span class="mat" id="topMat"></span></span></span><span class="clock" id="topClock">0:00</span></div>
           <div class="board" id="board" role="grid" aria-label="Chess board"></div>
-          <div class="player-line"><span id="bottomName">You</span><span><span class="captured" id="bottomCaptured"></span> <span class="mat" id="bottomMat"></span></span></div>
+          <div class="player-line"><span class="avatar" id="bottomAvatar"></span><span class="who"><b id="bottomName">You</b><span class="cap"><span class="captured" id="bottomCaptured"></span><span class="mat" id="bottomMat"></span></span></span><span class="clock" id="bottomClock">0:00</span></div>
         </div>
       </div>
       <div class="board-tools" id="boardTools">
@@ -584,11 +593,11 @@ var PIECE_SHAPES = {
      '<path d="M22.5 13 C31.5 13 33.5 20.5 29.5 28.5 L15.5 28.5 C11.5 20.5 13.5 13 22.5 13 Z"/><path d="M15.5 28.5 L14 33.5 h17 l-1.5 -5 Z"/>'
 };
 function pieceSVG(type, color){
-  var fill = color==="w" ? "#f6f4ef" : "#2a2a2c";
-  var line = color==="w" ? "#262626" : "#0b0b0b";
-  var detail = color==="w" ? "#262626" : "#e9e7e1";
-  return '<svg viewBox="0 0 45 45" aria-hidden="true">' +
-    '<g fill="' + fill + '" stroke="' + line + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' +
+  var fill = color==="w" ? "url(#pgW)" : "url(#pgB)";
+  var line = color==="w" ? "#4b4847" : "#1f1e1c";
+  var detail = color==="w" ? "#4b4847" : "#d8d6d2";
+  return '<svg viewBox="2 1 41 41" aria-hidden="true">' +
+    '<g transform="translate(22.5 22) scale(1.14 1.04) translate(-22.5 -22)" fill="' + fill + '" stroke="' + line + '" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">' +
     PIECE_SHAPES[type].replace(/class="D"/g, 'fill="' + detail + '" stroke="none"')
                       .replace(/class="DL"/g, 'fill="none" stroke="' + detail + '"') +
     '<rect x="10" y="34.5" width="25" height="4.5" rx="1.6"/></g></svg>';
@@ -1440,19 +1449,43 @@ function renderPlayerLines(map){
   });
   var topColor = opp(boardOrientation), botColor = boardOrientation;
   function nameFor(c){
-    if (mode==="review" && review) return (c==="w" ? review.whiteName : review.blackName) + " (" + (c==="w"?"White":"Black") + ")";
+    if (mode==="review" && review){
+      var elo = review.headers[c==="w" ? "WhiteElo" : "BlackElo"];
+      return (c==="w" ? review.whiteName : review.blackName) + (elo ? " (" + elo + ")" : "");
+    }
     if (mode==="openings") return op ? (c===op.color ? "You" : "Coach") : (c==="w" ? "White" : "Black");
     if (puzzle) return c===userColor ? "You (puzzle)" : "Opponent";
     return c===userColor ? "You" : "Bot ~" + settings.bot;
   }
   $("topName").textContent = nameFor(topColor);
   $("bottomName").textContent = nameFor(botColor);
+  $("topAvatar").innerHTML = pieceSVG(topColor===myColor() ? "k" : "p", topColor);
+  $("bottomAvatar").innerHTML = pieceSVG(botColor===myColor() ? "k" : "p", botColor);
+  renderClocks();
   $("topCaptured").innerHTML = topColor==="w" ? capturedByWhite.join("") : capturedByBlack.join("");
   $("bottomCaptured").innerHTML = botColor==="w" ? capturedByWhite.join("") : capturedByBlack.join("");
   var diff = Math.round((matW-matB)/100);
   $("topMat").textContent = (topColor==="w" ? diff : -diff) > 0 ? "+"+Math.abs(diff) : "";
   $("bottomMat").textContent = (botColor==="w" ? diff : -diff) > 0 ? "+"+Math.abs(diff) : "";
 }
+/* Coach-game clocks: time each side has spent (no time limit, just awareness). */
+var clocks = {w:0, b:0};
+function fmtClock(ms){ var t = Math.floor(ms/1000); return Math.floor(t/60) + ":" + ("0" + (t%60)).slice(-2); }
+function clocksActive(){ return mode==="coach" && !puzzle && phase!=="over"; }
+function renderClocks(){
+  var on = clocksActive(), top = opp(boardOrientation), bot = boardOrientation;
+  [["topClock", top], ["bottomClock", bot]].forEach(function(p){
+    var el = $(p[0]);
+    el.classList.toggle("hidden", !on);
+    el.textContent = fmtClock(clocks[p[1]]);
+    el.classList.toggle("on", on && game.turn()===p[1]);
+  });
+}
+setInterval(function(){
+  if (!clocksActive() || document.hidden) return;
+  clocks[game.turn()] += 1000;
+  renderClocks();
+}, 1000);
 function renderMoveList(){
   var chess = (mode==="review" && review) || puzzle || mode==="openings" ? null : game;
   if (!chess){ $("movesPanel").classList.add("hidden"); return; }
@@ -1510,7 +1543,7 @@ function newGame(){
   puzzle = null; phase = "user"; selected=null; legalTargets=[];
   arrows=[]; bestSquares=null; visionSquare=null; lastMoveSquares=null;
   hintLevel=0; justMoved=false; preAnalysis=null;
-  tactic = null; pendingSafety = null; lastBotSan = null;
+  tactic = null; pendingSafety = null; lastBotSan = null; clocks = {w:0, b:0};
   resetCounters(); gameRecorded=false;
   $("blunderActions").classList.add("hidden");
   $("puzzleActions").classList.add("hidden");
@@ -2468,7 +2501,7 @@ function opPlayOn(){
   selected = null; legalTargets = []; arrows = []; bestSquares = null; preAnalysis = null; tactic = null; pendingSafety = null;
   var last = game.history({verbose:true}).slice(-1)[0];
   lastMoveSquares = last ? {from:last.from, to:last.to} : null;
-  resetCounters(); gameRecorded = false;
+  resetCounters(); gameRecorded = false; clocks = {w:0, b:0};
   $("blunderActions").classList.add("hidden"); $("puzzleActions").classList.add("hidden");
   switchMode("coach");
   if (game.turn()===userColor){
