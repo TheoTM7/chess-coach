@@ -217,8 +217,8 @@
   .board-row{justify-content:center}
   /* Board never taller than the viewport minus the header, tabs and name lines. */
   .board-shell{flex:1 1 auto;width:100%;--chrome:190px;
-    max-width:max(260px, calc(100vh - var(--chrome)));
-    max-width:max(260px, calc(100svh - var(--chrome)))}
+    max-width:max(260px, calc(100vh - var(--chrome) - 22px));
+    max-width:max(260px, calc(100svh - var(--chrome) - 22px))}
   .eval-bar{min-height:120px}
   @media (min-width:881px){
     /* Coach panel stays beside the board and scrolls on its own. */
@@ -244,8 +244,75 @@
     .layout .board-row{order:1;width:100%}
     .layout > section:last-child{order:2}
     #movesPanel{order:3}
-    #boardHint{order:4;margin:0}
+    .board-tools{order:4}
+    .board-tools.dm-on{order:1}
   }
+
+  /* ---- Danger map ---- */
+  .board-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .board-tools .kbd-hint{margin:0;flex:1 1 160px}
+  #dangerBtn{min-height:34px;padding:4px 12px;font-size:13px}
+  #dangerBtn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+  .dm-legend{display:flex;gap:10px;font-size:12px;color:var(--muted)}
+  .dm-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+  .sq .ctl{position:absolute;inset:0;pointer-events:none}
+  .ctl-mine{background:rgba(90,200,110,.40)} .ctl-theirs{background:rgba(229,83,75,.40)} .ctl-both{background:rgba(232,190,60,.42)}
+  .sq.dm-ring{box-shadow:inset 0 0 0 4px #d9473f}
+  .trap{border-left:5px solid var(--blunder);background:var(--panel2);border-radius:10px;padding:8px 12px;margin-top:8px}
+  .trap b.k{display:block;font-size:11px;letter-spacing:.06em;color:var(--blunder)}
+  /* ---- Game story ---- */
+  #evalGraph{height:auto;aspect-ratio:320/112}
+  .story{display:flex;flex-direction:column;gap:8px}
+  .story-card{display:flex;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer}
+  .story-card.cur{outline:2px solid var(--accent)}
+  .story-card .mb{flex:0 0 96px;width:96px;height:96px;border-radius:6px;overflow:hidden}
+  .story-card .mb svg{width:100%;height:100%;display:block}
+  .story-card .tx{flex:1;min-width:0;font-size:13px;line-height:1.45}
+  .story-card .tx p{margin:3px 0}
+  .story-card .hd{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;flex-wrap:wrap}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+    font-size:12px;font-weight:800;color:#1b1b1b;flex:0 0 auto}
+  .story-card .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .story-card .acts button{min-height:34px;padding:4px 10px;font-size:12px}
+  /* ---- Compare overlay ---- */
+  .overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;
+    padding:12px;overflow:auto}
+  .overlay-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;width:min(920px,100%);
+    display:flex;flex-direction:column;gap:10px}
+  .cmp-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .cmp-head h2{margin:0;font-size:18px}
+  .cmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .cmp-col{background:var(--panel2);border:1px solid var(--line);border-top:6px solid var(--line);border-radius:12px;padding:10px;
+    display:flex;flex-direction:column;gap:8px;min-width:0}
+  .cmp-col .lab{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+  .cmp-col .san{font-size:20px;font-weight:800}
+  .cmp-col .mb svg{width:100%;height:auto;display:block;border-radius:6px}
+  .cmp-col .seq{font-size:13px;line-height:1.7;font-variant-numeric:tabular-nums}
+  .cmp-col .seq span{padding:1px 4px;border-radius:4px;color:var(--muted)}
+  .cmp-col .seq span.done{color:var(--ink)}
+  .cmp-col .seq span.cur{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .tile small{display:block;font-size:10px;font-weight:800;letter-spacing:.05em;color:var(--muted)}
+  .tile b{font-size:16px}
+  .cmp-col p{margin:0;font-size:13px;line-height:1.45}
+  .cmp-nav{display:flex;gap:8px;justify-content:center;align-items:center}
+  .cmp-nav button{min-height:44px;min-width:52px}
+  @media (max-width:600px){ .cmp-grid{gap:6px} .cmp-col{padding:6px} .cmp-col .san{font-size:16px} .tiles{grid-template-columns:1fr}
+    .cmp-col p{font-size:12px} }
+  /* ---- Coach: safety check + tactic alert ---- */
+  .checks{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+  .checks div{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+  .checks .ic{flex:0 0 24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:#fff;font-size:13px}
+  .ic.ok{background:#3d8a3f} .ic.bad{background:#d9473f}
+  .alert-bar{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:8px 12px;font-weight:800;
+    display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+  .alert-bar .tries{font-weight:700;font-size:13px;letter-spacing:.1em}
+  .streak{display:flex;gap:8px;margin-top:8px}
+  .streak span{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center;font-size:12px;color:var(--muted)}
+  .streak b{display:block;font-size:18px;color:var(--ink)}
+  .hint-steps{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -277,7 +344,11 @@
           <div class="player-line"><span id="bottomName">You</span><span><span class="captured" id="bottomCaptured"></span> <span class="mat" id="bottomMat"></span></span></div>
         </div>
       </div>
-      <p class="kbd-hint" id="boardHint">Drag a piece, or tap it and then tap where it goes. Tap any piece with “Piece vision” on to see what it sees and who sees it.</p>
+      <div class="board-tools" id="boardTools">
+        <button id="dangerBtn" aria-pressed="false" title="Colour each square by who controls it">Danger map</button>
+        <span class="dm-legend hidden" id="dangerLegend"><span><i class="ctl-mine"></i>You</span><span><i class="ctl-theirs"></i>Them</span><span><i class="ctl-both"></i>Even</span></span>
+        <p class="kbd-hint" id="boardHint">Drag a piece, or tap it and then tap where it goes.</p>
+      </div>
       <div class="panel hidden" id="movesPanel">
         <h2>Moves</h2>
         <div class="moves" id="moveList"></div>
@@ -312,6 +383,8 @@
             <label class="toggle"><input type="checkbox" id="layerMine"><span>My threats<small>their attacked / loose pieces, green</small></span></label>
             <label class="toggle"><input type="checkbox" id="layerVision"><span>Piece vision<small>tap a piece: sees / seen by</small></span></label>
             <label class="toggle"><input type="checkbox" id="layerChanged" checked><span>What changed<small>diff after each move</small></span></label>
+            <label class="toggle"><input type="checkbox" id="optSafety" checked><span>Safety check<small>stops you before a piece hangs</small></span></label>
+            <label class="toggle"><input type="checkbox" id="optAlerts" checked><span>Tactic alerts<small>"there's a fork here, find it"</small></span></label>
           </div>
           <div id="visionInfo" class="muted" style="margin-top:8px"></div>
           <h3>Training wheels</h3>
@@ -379,10 +452,10 @@
             <div id="reviewSummary"></div>
             <button id="changeGameBtn" class="ghost small-btn">Change game</button>
           </div>
-          <svg id="evalGraph" viewBox="0 0 320 90" width="100%" height="90" role="img" aria-label="Evaluation graph — tap to jump to a move"></svg>
+          <svg id="evalGraph" viewBox="0 0 320 112" width="100%" role="img" aria-label="Game story graph: the light area is your side. Tap to jump to a move."></svg>
           <div id="deepStatus" class="muted" aria-live="polite"></div>
-          <h3>Key moments</h3>
-          <div id="keyMoments" class="key-moments"></div>
+          <h3>Game story</h3>
+          <div id="keyMoments" class="story"></div>
         </div>
 
         <div class="panel hidden" id="reviewMovesPanel">
@@ -402,6 +475,19 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <div id="compareView" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cmpTitle">
+    <div class="overlay-box">
+      <div class="cmp-head"><h2 id="cmpTitle">You vs better</h2><button id="cmpClose" class="small-btn">Close</button></div>
+      <div class="cmp-grid" id="cmpGrid"></div>
+      <div class="cmp-nav">
+        <button id="cmpBack" aria-label="Back one move">◀</button>
+        <button id="cmpPlay" class="primary">▶ Play both</button>
+        <button id="cmpFwd" aria-label="Forward one move">▶</button>
+      </div>
+      <p class="muted" style="margin:0;font-size:12px;text-align:center">Both boards step together, so you see the two futures side by side.</p>
+    </div>
   </div>
 
   <footer>
@@ -485,6 +571,10 @@ var stats = loadJSON("chessCoach.stats.v1", {
   games:0, userMoves:0, blunders:0, mistakes:0, inaccuracies:0, great:0,
   hanging:0, missedTactics:0, accuracySum:0, history:[]
 });
+if (settings.danger==null) settings.danger = false;
+if (settings.safety==null) settings.safety = true;
+if (settings.alerts==null) settings.alerts = true;
+if (stats.tacticsFound==null){ stats.tacticsFound = 0; stats.tacticStreak = 0; stats.bestStreak = 0; stats.safetyCatches = 0; }
 function persistSettings(){ saveJSON("chessCoach.settings.v1", settings); }
 function persistStats(){ saveJSON("chessCoach.stats.v1", stats); }
 
@@ -1117,6 +1207,7 @@ function render(){
     attacksFrom(map, visionSquare).forEach(function(sq){ visionSquares[sq]=1; });
   }
   var checkSq = chess.in_check() ? kingSquare(map, chess.turn()) : null;
+  var dm = settings.danger ? dangerInfo(map, atk, mine) : null;
   var ranks = boardOrientation==="w" ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
   var files = boardOrientation==="w" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
   ranks.forEach(function(r, ri){
@@ -1137,6 +1228,11 @@ function render(){
       if (visionSquares[sq]) div.classList.add("vision");
       if (bestSquares && bestSquares.from===sq) div.classList.add("best-from");
       if (bestSquares && bestSquares.to===sq) div.classList.add("best-to");
+      if (dm && dm.ctl[sq]){
+        var ctl = document.createElement("span");
+        ctl.className = "ctl ctl-" + dm.ctl[sq]; div.appendChild(ctl);
+      }
+      if (dm && dm.rings[sq]) div.classList.add("dm-ring");
       if (fi===0){
         var rc = document.createElement("span");
         rc.className="coord rank"; rc.textContent = r+1; div.appendChild(rc);
@@ -1209,6 +1305,65 @@ function render(){
   }
   renderPlayerLines(map);
   renderMoveList();
+}
+// Danger map: who controls each square (more attackers wins), and pieces that
+// are attacked and losing material if taken (rings).
+function dangerInfo(map, atk, mine){
+  var ctl = {}, rings = {};
+  var near = {};
+  ["w","b"].forEach(function(c){
+    var k = kingSquare(map, c); if (!k) return;
+    var p = sqFR(k);
+    for (var df=-1;df<=1;df++) for (var dr=-1;dr<=1;dr++){
+      var f = p.f+df, r = p.r+dr; if (f>=0&&f<8&&r>=0&&r<8) near[sqName(f,r)] = 1;
+    }
+  });
+  Object.keys(atk).forEach(function(sq){
+    var p = sqFR(sq);
+    // Only squares that matter: pieces, the centre, and around the kings.
+    if (!map[sq] && !near[sq] && !(p.f>=2 && p.f<=5 && p.r>=2 && p.r<=5)) return;
+    var m = 0, t = 0;
+    atk[sq].forEach(function(a){ if (a.color===mine) m++; else t++; });
+    if (m || t) ctl[sq] = m>t ? "mine" : t>m ? "theirs" : "both";
+  });
+  hangingPieces(map, atk, mine).concat(hangingPieces(map, atk, opp(mine))).forEach(function(h){ rings[h.square] = 1; });
+  return {ctl:ctl, rings:rings};
+}
+function setDanger(on){
+  settings.danger = on; persistSettings();
+  $("dangerBtn").setAttribute("aria-pressed", on ? "true" : "false");
+  $("dangerLegend").classList.toggle("hidden", !on);
+  $("boardHint").classList.toggle("hidden", on);
+  render();
+}
+// Small static board as an SVG string (story cards, compare view).
+function miniBoardSVG(fen, opts){
+  opts = opts || {};
+  var flip = opts.flip, c = new Chess(fen), map = boardMap(c), out = [];
+  out.push('<svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + escHtml(opts.label||"Board") + '">');
+  for (var r=0;r<8;r++) for (var f=0;f<8;f++){
+    var x = (flip ? 7-f : f)*100, y = (flip ? r : 7-r)*100, sq = sqName(f,r);
+    out.push('<rect x="'+x+'" y="'+y+'" width="100" height="100" style="fill:var(' + ((f+r)%2===0 ? "--sq-dark" : "--sq-light") + ')"/>');
+    if (opts.last && (opts.last.from===sq || opts.last.to===sq))
+      out.push('<rect x="'+x+'" y="'+y+'" width="100" height="100" fill="rgba(232,179,75,.5)"/>');
+    if (opts.ring===sq)
+      out.push('<rect x="'+(x+4)+'" y="'+(y+4)+'" width="92" height="92" fill="none" stroke="#d9473f" stroke-width="8"/>');
+  }
+  Object.keys(map).forEach(function(sq){
+    var p = sqFR(sq), x = (flip ? 7-p.f : p.f)*100, y = (flip ? p.r : 7-p.r)*100;
+    out.push(pieceSVG(map[sq].type, map[sq].color).replace('<svg ', '<svg x="'+(x+4)+'" y="'+(y+4)+'" width="92" height="92" '));
+  });
+  (opts.arrows||[]).forEach(function(a){
+    function ctr(sq){ var p = sqFR(sq); return {x:(flip ? 7-p.f : p.f)*100+50, y:(flip ? p.r : 7-p.r)*100+50}; }
+    var c1 = ctr(a.from), c2 = ctr(a.to), dx = c2.x-c1.x, dy = c2.y-c1.y, L = Math.sqrt(dx*dx+dy*dy)||1;
+    var ux = dx/L, uy = dy/L, ex = c2.x-ux*30, ey = c2.y-uy*30;
+    out.push('<line x1="'+c1.x+'" y1="'+c1.y+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="'+a.color+'" stroke-width="16" stroke-linecap="round" opacity=".9"/>');
+    var hx = c2.x-ux*4, hy = c2.y-uy*4, bx = c2.x-ux*44, by = c2.y-uy*44;
+    out.push('<polygon points="'+hx.toFixed(1)+','+hy.toFixed(1)+' '+(bx-uy*26).toFixed(1)+','+(by+ux*26).toFixed(1)+' '+
+      (bx+uy*26).toFixed(1)+','+(by-ux*26).toFixed(1)+'" fill="'+a.color+'" opacity=".9"/>');
+  });
+  out.push('</svg>');
+  return out.join("");
 }
 function squareCenter(sq){
   var p = sqFR(sq);
@@ -1302,6 +1457,7 @@ function newGame(){
   puzzle = null; phase = "user"; selected=null; legalTargets=[];
   arrows=[]; bestSquares=null; visionSquare=null; lastMoveSquares=null;
   hintLevel=0; justMoved=false; preAnalysis=null;
+  tactic = null; pendingSafety = null; lastBotSan = null;
   resetCounters(); gameRecorded=false;
   $("blunderActions").classList.add("hidden");
   $("puzzleActions").classList.add("hidden");
@@ -1327,7 +1483,7 @@ function prepareUserTurn(){
     if (game.fen()!==fen || phase!=="user") return;
     preAnalysis = res;
     setEvalBar(res.cpWhite, res.mateWhite);
-    warnIfHanging();
+    if (!maybeTacticAlert(res, fen)) warnIfHanging();
   });
 }
 function warnIfHanging(){
@@ -1467,7 +1623,9 @@ function finishPromotion(type){
   var p = pendingPromo; pendingPromo = null;
   if (p) doUserMove({from:p.from, to:p.to, promotion:type});
 }
-function doUserMove(moveObj){
+function doUserMove(moveObj, skipSafety){
+  if (phase==="user" && !skipSafety && safetyCheck(moveObj)) return;
+  pendingSafety = null;
   var fenBefore = game.fen();
   var mv = game.move(moveObj);
   if (!mv) return;
@@ -1498,6 +1656,35 @@ function judgeUserMove(fenBefore, mv, pre, after){
   if (playedBest) cpAfter = Math.max(cpAfter, cpBefore);
   var loss = Math.max(0, cpBefore - cpAfter);
   var cls = classifyMove(cpBefore, cpAfter, playedBest);
+  var tacticNote = "";
+  if (tactic && tactic.fen===fenBefore){
+    var found = playedBest || loss<=60 || (tactic.mate && after.mateWhite && (userColor==="w" ? after.mateWhite>0 : after.mateWhite<0));
+    if (found){
+      stats.tacticsFound++;
+      if (!tactic.revealed){ stats.tacticStreak++; stats.bestStreak = Math.max(stats.bestStreak, stats.tacticStreak); }
+      persistStats();
+      tacticNote = "<p><b>⚡ Found it!</b> " + (tactic.revealed ? "That was the " + escHtml(tactic.name) + "." :
+        "🔥 " + stats.tacticStreak + " in a row.") + "</p>";
+      tactic = null;
+    } else if (tactic.tries > 1){
+      tactic.tries--;
+      game.undo();
+      phase = "user"; preAnalysis = pre; justMoved = false;
+      var hist0 = game.history({verbose:true});
+      lastMoveSquares = hist0.length ? {from:hist0[hist0.length-1].from, to:hist0[hist0.length-1].to} : null;
+      tactic.feedback = "<b>Not " + escHtml(mv.san) + ".</b> " + (cls==="blunder"||cls==="mistake"
+        ? "That one loses material. " : "") + "Look again: checks first, then captures, then threats.";
+      showTacticAlert();
+      setEvalBar(pre.cpWhite, pre.mateWhite);
+      render(); updateVisionInfo();
+      return;
+    } else {
+      stats.tacticStreak = 0; persistStats();
+      tacticNote = "<p><b>Out of tries.</b> The " + escHtml(tactic.name) + " was <b>" + escHtml(tactic.bestSan) + "</b>." +
+        (tactic.motif ? " " + tactic.motif.detail : "") + "</p>";
+      tactic = null;
+    }
+  }
   var motifsPlayed = detectMotifs(fenBefore, mv);
   var motifBest = pre.bestUci ? detectMotifs(fenBefore, pre.bestUci) : [];
   var map = boardMap(game), atk = attackMap(map);
@@ -1552,7 +1739,7 @@ function judgeUserMove(fenBefore, mv, pre, after){
     if (oppMotifs.length && (cls==="mistake"||cls==="blunder"))
       body += "<p>Now they have a <b>" + oppMotifs[0].name + "</b>: " + oppMotifs[0].detail + "</p>";
   }
-  setVerdict(cls, headline, body || "<p class=\"muted\">Solid. Keep scanning for loose pieces.</p>");
+  setVerdict(cls, headline, tacticNote + (body || "<p class=\"muted\">Solid. Keep scanning for loose pieces.</p>"));
 
   if (settings.layers.changed && settings.wheels!=="test"){
     var diff = whatChanged(fenBefore, game.fen(), userColor);
@@ -1604,6 +1791,7 @@ function applyBotMove(moveObj){
   if (mv) afterBotMove(mv);
 }
 function afterBotMove(mv){
+  lastBotSan = mv.san;
   lastMoveSquares = {from:mv.from, to:mv.to};
   arrows=[]; bestSquares=null; justMoved=false; preAnalysis=null;
   render(); updateVisionInfo();
@@ -1666,13 +1854,149 @@ function takeback(){
   if (!undone) return;
   if (phase!=="blunderPause" && game.turn()!==userColor) game.undo();
   phase = "user"; selected=null; legalTargets=[]; arrows=[]; bestSquares=null;
-  justMoved=false; preAnalysis=null;
+  justMoved=false; preAnalysis=null; tactic=null; pendingSafety=null;
   var hist = game.history({verbose:true});
   lastMoveSquares = hist.length ? {from:hist[hist.length-1].from, to:hist[hist.length-1].to} : null;
   setVerdict("", "Taken back — your move",
     "<p class=\"muted\">Same position, fresh eyes: checks, captures, threats. Which pieces are undefended?</p>");
   render(); updateVisionInfo();
   prepareUserTurn();
+}
+/* ---------- coach: safety check before a move counts ---------- */
+var pendingSafety = null, lastBotSan = null;
+function safetyCheck(moveObj){
+  if (settings.safety===false || settings.wheels==="test" || puzzle || mode!=="coach") return false;
+  var fen = game.fen(), t = new Chess(fen), mv = t.move(moveObj);
+  if (!mv || t.game_over()) return false;
+  var uci = mv.from + mv.to + (mv.promotion||"");
+  if (preAnalysis && preAnalysis.fen===fen && preAnalysis.bestUci===uci) return false;
+  if (tactic && tactic.fen===fen) return false;
+  if (pendingSafety && pendingSafety.fen===fen && pendingSafety.uci===uci) return false;
+  var replies = t.moves({verbose:true}), mateMove = null, checkMove = null;
+  replies.forEach(function(r){
+    if (mateMove) return;
+    t.move(r);
+    if (t.in_checkmate()) mateMove = r; else if (!checkMove && t.in_check()) checkMove = r;
+    t.undo();
+  });
+  var map0 = boardMap(new Chess(fen)), hang0 = {};
+  hangingPieces(map0, attackMap(map0), userColor).forEach(function(h){ hang0[h.square] = 1; });
+  var map = boardMap(t), atk = attackMap(map);
+  var grabbed = mv.captured ? VALUES[mv.captured] : 0;
+  var risky = hangingPieces(map, atk, userColor).filter(function(h){
+    if (h.value < 300) return false;
+    if (h.square!==mv.to && hang0[h.square]) return false;
+    if (!replies.some(function(r){ return r.to===h.square; })) return false;
+    var risk = (h.undefended ? h.value : h.see) - (h.square===mv.to ? grabbed : 0);
+    return risk >= 200;
+  });
+  if (!mateMove && !risky.length) return false;
+  pendingSafety = {fen:fen, uci:uci, move:moveObj};
+  var h = risky[0];
+  var rows = [
+    mateMove ? ["bad","Checks?","They would have checkmate with <b>" + escHtml(mateMove.san) + "</b>."]
+             : ["ok","Checks?", checkMove ? "They can check with " + escHtml(checkMove.san) + ", but it isn't mate." : "No checks for them after " + escHtml(mv.san) + "."],
+    ["ok","Captures?", mv.captured ? "You take their " + NAMES[mv.captured] + " on " + mv.to + "." : "Your move doesn't take anything."],
+    h ? ["bad","Threats to your pieces?", "Their " + NAMES[h.attackers[0].type] + " on " + h.attackers[0].from + " can take your " +
+          NAMES[h.type] + " on " + h.square + (h.undefended ? ", and nothing guards it." : ", and it's guarded fewer times than it's attacked.")]
+      : ["ok","Threats to your pieces?","Nothing of yours is left hanging."]
+  ];
+  arrows = [{from:mv.from, to:mv.to, color:"#e8b34b"}];
+  if (h) arrows.push({from:h.attackers[0].from, to:h.square, color:"#e5534b"});
+  if (mateMove) arrows.push({from:mateMove.from, to:mateMove.to, color:"#e5534b"});
+  selected = null; legalTargets = [];
+  setVerdict("mistake", "Safety check: you want to play " + mv.san,
+    "<div class=\"checks\">" + rows.map(function(r){
+      return "<div><span class=\"ic " + r[0] + "\">" + (r[0]==="ok" ? "✓" : "!") + "</span><span><b>" + r[1] + "</b><br>" + r[2] + "</span></div>";
+    }).join("") + "</div>" +
+    "<p><b>Stop and look.</b> " + (mateMove ? "This walks into mate." : "Want to keep it, or try another move?") + "</p>" +
+    "<div class=\"btn-row\"><button class=\"primary\" data-safe=\"back\">Pick another move</button>" +
+    "<button data-safe=\"play\">Play it anyway</button></div>");
+  render();
+  return true;
+}
+function onVerdictClick(e){
+  var b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.safe==="back"){
+    stats.safetyCatches++; persistStats();
+    pendingSafety = null; arrows = []; render();
+    setVerdict("", "Good catch. Your move", "<p class=\"muted\">Same position. Find a move that keeps everything protected.</p>");
+  } else if (b.dataset.safe==="play" && pendingSafety){
+    var mo = pendingSafety.move; arrows = [];
+    doUserMove(mo, true);
+  } else if (b.dataset.tac==="hint"){
+    tacticHint();
+  } else if (b.dataset.tac==="skip"){
+    tactic = null; arrows = []; bestSquares = null; render();
+    setVerdict("", "Your move", "<p class=\"muted\">Alert skipped. Checks, captures, threats.</p>");
+  }
+}
+
+/* ---------- coach: tactic alerts ---------- */
+var tactic = null;
+var TACTIC_NAMES = {"knight fork":"fork","pawn fork":"fork","queen fork":"fork","double attack":"double attack","pin":"pin",
+  "skewer":"skewer","discovered attack":"discovered attack","removing the defender":"defender to remove",
+  "checkmate":"checkmate","back-rank mate":"back-rank mate"};
+function maybeTacticAlert(res, fen){
+  tactic = null;
+  if (settings.alerts===false || settings.wheels==="test" || puzzle || !res || !res.bestUci) return false;
+  var sign = userColor==="w" ? 1 : -1;
+  var c = new Chess(fen);
+  var best = c.move({from:res.bestUci.slice(0,2), to:res.bestUci.slice(2,4), promotion:res.bestUci[4]||"q"});
+  if (!best) return false;
+  c.undo();
+  var mate = res.mateWhite ? sign*res.mateWhite : 0;
+  var motifs = detectMotifs(fen, res.bestUci);
+  var strong = motifs.filter(function(x){ return STRONG_MOTIFS.indexOf(x.name)>=0; })[0] || null;
+  var name = null;
+  if (mate>0 && mate<=3) name = mate===1 ? "checkmate in one" : "forced checkmate";
+  else {
+    var gain = sign*res.cpWhite - balanceFor(c, userColor);
+    var recapture = lastMoveSquares && best.to===lastMoveSquares.to && best.captured;
+    if (gain >= 180 && !recapture){
+      if (strong) name = TACTIC_NAMES[strong.name] || strong.name;
+      else if (best.captured && VALUES[best.captured]>=300) name = "free " + NAMES[best.captured];
+    }
+  }
+  if (!name) return false;
+  tactic = {fen:fen, bestUci:res.bestUci, bestSan:best.san, piece:best.piece, from:best.from, to:best.to,
+    captured:best.captured, name:name, motif:strong, mate:mate>0, tries:3, hints:0, revealed:false, feedback:""};
+  showTacticAlert();
+  return true;
+}
+function showTacticAlert(){
+  if (!tactic) return;
+  var a = /^[aeiou]/.test(tactic.name) ? "an " : "a ";
+  var dots = ""; for (var i=0;i<3;i++) dots += i<tactic.tries ? "●" : "○";
+  var steps = [];
+  if (tactic.hints>=1) steps.push("Which piece? <b>Your " + NAMES[tactic.piece] + "</b>.");
+  if (tactic.hints>=2) steps.push(tactic.mate ? "Where is their king weak? Look at the squares around it." :
+    tactic.motif && tactic.motif.targets && tactic.motif.targets.length
+      ? "What does it hit? <b>" + tactic.motif.targets.join(", ").replace(/, ([^,]*)$/, " and $1") + "</b>."
+      : tactic.captured ? "What can it take? <b>The " + NAMES[tactic.captured] + " on " + tactic.to + "</b>." : "Look for checks first.");
+  if (tactic.hints>=3) steps.push("The square: <b>" + tactic.to + "</b> (streak reset).");
+  setVerdict("great", "", (lastBotSan ? "<p class=\"muted\" style=\"margin-top:0\">Bot played " + escHtml(lastBotSan) + ".</p>" : "") +
+    "<div class=\"alert-bar\"><span>⚡ There's " + a + escHtml(tactic.name) + " here. Can you find it?</span>" +
+    "<span class=\"tries\" aria-label=\"" + tactic.tries + " tries left\">Tries " + dots + "</span></div>" +
+    (tactic.feedback ? "<p>" + tactic.feedback + "</p>" : "") +
+    (steps.length ? "<ol class=\"hint-steps\">" + steps.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ol>" : "") +
+    "<div class=\"streak\"><span><b>🔥 " + stats.tacticStreak + "</b>in a row</span><span><b>" + stats.tacticsFound +
+    "</b>tactics found</span><span><b>" + stats.bestStreak + "</b>best streak</span></div>" +
+    "<div class=\"btn-row\">" + (tactic.hints<3 ? "<button data-tac=\"hint\">Hint " + (tactic.hints+1) + " of 3</button>" : "") +
+    "<button data-tac=\"skip\">Skip</button></div>");
+  $("verdictHead").textContent = "Tactic alert";
+}
+function tacticHint(){
+  if (!tactic) return;
+  tactic.hints = Math.min(3, tactic.hints+1);
+  if (tactic.hints===3){
+    tactic.revealed = true; stats.tacticStreak = 0; persistStats();
+    arrows = [{from:tactic.from, to:tactic.to, color:"#e8b34b"}]; render();
+  } else if (tactic.hints===1){
+    visionSquare = null; selected = tactic.from; legalTargets = game.moves({square:tactic.from, verbose:true}); render();
+  }
+  showTacticAlert();
 }
 function showHint(){
   if (phase!=="user" || settings.wheels==="test"){
@@ -2256,20 +2580,49 @@ function renderReviewSummary(){
   }
   var km = keyMoments(), el = $("keyMoments");
   el.innerHTML = "";
-  if (!km.length){
+  if (!storyMoments().length){
     el.innerHTML = "<p class=\"muted\">No big mistakes found" +
       (end.outcome==="You lost" && !/resign/i.test(end.how) ? ". The game was decided by something other than a single error, such as time or a slow drift; step through the moves below." :
        end.outcome==="You lost" ? "." : ". Nice game.") + "</p>";
     return;
   }
-  km.forEach(function(m){
-    var b = document.createElement("button");
-    b.innerHTML = "<span class=\"badge cls-" + m.cls + "\">" + CLS_LABEL[m.cls] + "</span>" +
-      "<span>Move " + m.number + (m.color==="w"?". ":"… ") + escHtml(m.san) + "</span>" +
-      "<small>Find the better move</small>";
-    b.addEventListener("click", function(){ startFind(m.index); });
-    el.appendChild(b);
+  storyMoments().forEach(function(m, k){
+    var card = document.createElement("div");
+    card.className = "story-card"; card.dataset.index = m.index;
+    card.setAttribute("role","button"); card.tabIndex = 0;
+    var mineMove = reviewedSide(m) && review.reviewColor!=="both";
+    var sentence = m.cls==="great"
+      ? "<b>" + escHtml(m.motifsPlayed[0].label) + ".</b> " + m.motifsPlayed[0].detail
+      : (m.whyPlayed ? m.whyPlayed.text : "Winning chances dropped by about " + Math.round(m.winDrop) + "%.");
+    var acts = "";
+    if (m.flagged){
+      if (mineMove || review.reviewColor==="both") acts += "<button data-sfind=\"" + m.index + "\">Find it yourself</button>";
+      if (m.whyBest) acts += "<button data-scmp=\"" + m.index + "\">You vs better</button>";
+    }
+    card.innerHTML = "<div class=\"mb\">" + miniBoardSVG(m.fenAfter, {flip: review.reviewColor==="b", last:{from:m.from,to:m.to},
+        ring: m.hangingAfter && m.hangingAfter[0] ? m.hangingAfter[0].square : null,
+        label: "Position after " + m.san}) + "</div>" +
+      "<div class=\"tx\"><div class=\"hd\"><span class=\"num cls-" + m.cls + "\">" + (k+1) + "</span>Move " + m.number +
+      (m.color==="w" ? ". " : "… ") + escHtml(m.san) + " <span class=\"badge cls-" + m.cls + "\">" + CLS_LABEL[m.cls] + "</span></div>" +
+      "<p>" + sentence + "</p>" + (acts ? "<div class=\"acts\">" + acts + "</div>" : "") + "</div>";
+    card.addEventListener("click", function(e){
+      var b = e.target.closest("button");
+      review.navigated = true;
+      if (b && b.dataset.sfind){ startFind(m.index); return; }
+      if (b && b.dataset.scmp){ showReviewMove(m.index); openCompare(m.index); return; }
+      showReviewMove(m.index);
+    });
+    card.addEventListener("keydown", function(e){ if (e.key==="Enter" && e.target===card){ review.navigated = true; showReviewMove(m.index); } });
+    el.appendChild(card);
   });
+}
+// The moments that tell the game's story: the biggest mistakes plus the best tactics found.
+function storyMoments(){
+  var km = keyMoments();
+  var great = review.moves.filter(function(m){ return reviewedSide(m) && m.cls==="great"; }).slice(0,2);
+  var all = km.concat(great);
+  all.sort(function(a,b){ return a.index-b.index; });
+  return all.slice(0,6);
 }
 function renderReviewMoves(){
   var el = $("reviewMoves");
@@ -2292,28 +2645,62 @@ function renderReviewMoves(){
     });
   }
 }
-function graphX(i){ return review.analyses.length>1 ? i/(review.analyses.length-1)*316+2 : 2; }
-function graphY(a){ var cp = clamp(a ? a.cpWhite : 0,-800,800); return 45 - cp/800*42; }
+var GW = 320, GH = 112, GTOP = 14;
+function graphX(i){ return review.analyses.length>1 ? 4 + i/(review.analyses.length-1)*(GW-8) : 4; }
+function graphCp(a){
+  if (!a) return 0;
+  var cp = a.mateWhite ? (a.mateWhite>0 ? 900 : -900) : a.cpWhite;
+  return review.reviewColor==="b" ? -cp : cp;
+}
+// Light area = your side: the higher it reaches, the better you stand.
+function graphY(a){ var mid = GTOP + (GH-GTOP)/2; return mid - clamp(graphCp(a),-800,800)/800*((GH-GTOP)/2-3); }
+function gamePhases(){
+  var lastBook = -1, endAt = -1;
+  review.moves.forEach(function(m,i){
+    if (m.book) lastBook = i;
+    if (endAt<0){
+      var map = boardMap(new Chess(m.fenAfter)), np = 0;
+      Object.keys(map).forEach(function(sq){ var t = map[sq].type; if (t!=="p" && t!=="k") np += VALUES[t]; });
+      if (np <= 2600) endAt = i+1;
+    }
+  });
+  var openEnd = Math.min(review.moves.length, Math.max(lastBook+1, 16));
+  if (endAt>=0 && endAt<openEnd) endAt = -1;
+  return {openEnd:openEnd, endAt:endAt};
+}
 function renderEvalGraph(){
-  var svg = $("evalGraph");
+  var svg = $("evalGraph"), n = review.analyses.length;
+  var mid = GTOP + (GH-GTOP)/2;
   var pts = review.analyses.map(function(a,i){ return graphX(i).toFixed(1)+","+graphY(a).toFixed(1); }).join(" ");
-  var area = "2,45 " + pts + " " + graphX(review.analyses.length-1).toFixed(1) + ",45";
-  var dots = review.moves.map(function(m,i){
-    if (!reviewedSide(m) || (m.cls!=="blunder" && m.cls!=="mistake")) return "";
-    return "<circle cx=\""+graphX(i+1)+"\" cy=\""+graphY(review.analyses[i+1])+"\" r=\"4.5\" fill=\""+
-      (m.cls==="blunder"?"#e5534b":"#eda13c")+"\" stroke=\"#fff\" stroke-width=\"1\"/>";
+  var area = graphX(0).toFixed(1)+","+GH+" " + pts + " " + graphX(n-1).toFixed(1)+","+GH;
+  var ph = gamePhases(), labels = "";
+  function phaseMark(i, text, anchor){
+    var x = i<=0 ? 4 : graphX(i);
+    labels += (i>0 ? "<line x1=\""+x+"\" y1=\""+GTOP+"\" x2=\""+x+"\" y2=\""+GH+"\" stroke=\"#999\" stroke-width=\".6\" stroke-dasharray=\"2 2\"/>" : "") +
+      "<text x=\""+(i>0 ? x+3 : x)+"\" y=\"10\" font-size=\"8\" font-weight=\"700\" fill=\"currentColor\" opacity=\".7\">"+text+"</text>";
+  }
+  phaseMark(0, "OPENING");
+  if (ph.openEnd < review.moves.length) phaseMark(ph.openEnd, "MIDDLEGAME");
+  if (ph.endAt>0) phaseMark(ph.endAt, "ENDGAME");
+  var dots = storyMoments().map(function(m,k){
+    var x = graphX(m.index+1), y = clamp(graphY(review.analyses[m.index+1]), GTOP+8, GH-8);
+    var fill = {blunder:"#e5534b", mistake:"#eda13c", inaccuracy:"#e0c33a", great:"#4fc3d9"}[m.cls] || "#ccc";
+    return "<g><circle cx=\""+x+"\" cy=\""+y+"\" r=\"7\" fill=\""+fill+"\" stroke=\"#fff\" stroke-width=\"1.5\"/>" +
+      "<text x=\""+x+"\" y=\""+(y+3)+"\" font-size=\"8.5\" font-weight=\"800\" text-anchor=\"middle\" fill=\"#1b1b1b\">"+(k+1)+"</text></g>";
   }).join("");
-  var cur = review.cursor>=0 ? "<line x1=\""+graphX(review.cursor+1)+"\" y1=\"0\" x2=\""+graphX(review.cursor+1)+
-    "\" y2=\"90\" style=\"stroke:var(--accent)\" stroke-width=\"1.5\" stroke-dasharray=\"3 2\"/>" : "";
-  svg.innerHTML = "<rect x=\"0\" y=\"0\" width=\"320\" height=\"90\" fill=\"#2b2b2b\" opacity=\".55\" rx=\"6\"/>" +
-    "<polygon points=\""+area+"\" fill=\"#f4f4f0\" opacity=\".9\"/>" +
-    "<line x1=\"0\" y1=\"45\" x2=\"320\" y2=\"45\" stroke=\"#888\" stroke-width=\"1\"/>" + cur + dots;
+  var cur = review.cursor>=0 ? "<line x1=\""+graphX(review.cursor+1)+"\" y1=\""+GTOP+"\" x2=\""+graphX(review.cursor+1)+
+    "\" y2=\""+GH+"\" style=\"stroke:var(--accent)\" stroke-width=\"1.8\"/>" : "";
+  svg.innerHTML = "<rect x=\"0\" y=\""+GTOP+"\" width=\""+GW+"\" height=\""+(GH-GTOP)+"\" fill=\"#2b2b2b\" rx=\"6\"/>" +
+    "<polygon points=\""+area+"\" fill=\"#f4f4f0\"/>" +
+    "<line x1=\"0\" y1=\""+mid+"\" x2=\""+GW+"\" y2=\""+mid+"\" stroke=\"#888\" stroke-width=\".8\"/>" +
+    "<text x=\"8\" y=\""+(GTOP+11)+"\" font-size=\"8\" fill=\"#ddd\">Their side</text>" +
+    "<text x=\"8\" y=\""+(GH-5)+"\" font-size=\"8\" fill=\"#444\">Your side</text>" + labels + cur + dots;
 }
 function evalGraphClick(e){
   if (!review || !review.ready) return;
   var r = $("evalGraph").getBoundingClientRect();
-  var x = (e.clientX - r.left) / r.width * 320;
-  var i = Math.round((x-2)/316*(review.analyses.length-1)) - 1;
+  var x = (e.clientX - r.left) / r.width * GW;
+  var i = Math.round((x-4)/(GW-8)*(review.analyses.length-1)) - 1;
   stopLine(); review.find = null; review.navigated = true;
   showReviewMove(clamp(i, 0, review.moves.length-1));
 }
@@ -2350,10 +2737,14 @@ function showReviewMove(index){
     var mineMove = reviewedSide(m) && review.reviewColor!=="both";
     html += "<p class=\"muted\">" + (mineMove ? "Your" : escHtml(mover) + "'s") + " winning chances dropped by about " +
       Math.round(m.winDrop) + "%" + (m.deepDone || !reviewedSide(m) ? "" : " (double-checking…)") + ".</p>";
+    if (m.capturedType && (m.cls==="mistake" || m.cls==="blunder"))
+      html += "<div class=\"trap\"><b class=\"k\">TRAP</b>The " + NAMES[m.capturedType] + " on " + m.to +
+        " looked free. It wasn't.</div>";
     html += whyBlock("What goes wrong", m.whyPlayed, "played");
     html += whyBlock("Better was " + escHtml(m.bestSan||""), m.whyBest, "best");
-    if (reviewedSide(m))
-      html += "<div class=\"btn-row\"><button class=\"primary\" data-find=\"1\">Try to find the better move</button></div>";
+    html += "<div class=\"btn-row\">" +
+      (reviewedSide(m) ? "<button class=\"primary\" data-find=\"1\">Try to find the better move</button>" : "") +
+      (m.whyBest && m.whyPlayed ? "<button data-cmp=\"1\">You vs better, side by side</button>" : "") + "</div>";
     if (m.bestUci){
       arrows = [{from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4), color:"#e8b34b"}];
       bestSquares = {from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4)};
@@ -2368,6 +2759,9 @@ function showReviewMove(index){
   Array.prototype.forEach.call($("reviewMoves").querySelectorAll("button"), function(b){
     b.classList.toggle("cur", parseInt(b.dataset.index,10)===index);
   });
+  Array.prototype.forEach.call($("keyMoments").querySelectorAll(".story-card"), function(c){
+    c.classList.toggle("cur", parseInt(c.dataset.index,10)===index);
+  });
   renderEvalGraph();
   render(); updateVisionInfo();
 }
@@ -2380,6 +2774,8 @@ function onMoveCardClick(e){
     if (why) playLineOnBoard(why.line, t.dataset.line);
   } else if (t.dataset.find){
     startFind(review.cursor);
+  } else if (t.dataset.cmp){
+    openCompare(review.cursor);
   } else if (t.dataset.lineStep){
     lineStep(parseInt(t.dataset.lineStep,10));
   } else if (t.dataset.lineBack){
@@ -2389,6 +2785,101 @@ function onMoveCardClick(e){
   } else if (t.dataset.findAgain){
     startFind(review.cursor);
   }
+}
+
+/* ---------- review: you vs better, side by side ---------- */
+var cmp = null;
+function fmtMaterial(cp){
+  var p = Math.round(cp/100);
+  if (Math.abs(cp) < 60) return "Even";
+  var word = Math.abs(p)>=9 ? " (a queen)" : Math.abs(p)>=5 ? " (a rook)" : Math.abs(p)>=3 ? " (a piece)" : Math.abs(p)===1 ? " pawn" : " pawns";
+  return (p>0 ? "+" : "−") + Math.abs(p) + word;
+}
+function openCompare(index){
+  var m = review && review.moves[index];
+  if (!m || !m.whyBest || !m.whyPlayed) return;
+  stopLine();
+  var played = {fen:m.fenBefore, ucis:[m.playedUci].concat(m.whyPlayed.line.ucis)};
+  var best = {fen:m.fenBefore, ucis:m.whyBest.line.ucis};
+  [played, best].forEach(function(L){
+    var c = new Chess(L.fen); L.moves = [];
+    L.ucis.forEach(function(u){ var mv = c.move({from:u.slice(0,2), to:u.slice(2,4), promotion:u[4]||"q"}); if (mv) L.moves.push(mv); });
+    L.len = Math.min(L.moves.length, 6);
+  });
+  cmp = {index:index, m:m, played:played, best:best, step:1, timer:null};
+  [played, best].forEach(function(L){
+    var c = new Chess(L.fen); L.moves.slice(0, L.len).forEach(function(mv){ c.move(mv); });
+    if (L.len>=6 || c.game_over()){ L.endFen = c.fen(); return; }
+    var token = cmp;
+    analyzePosition(c.fen(), {movetime:700}).then(function(res){
+      if (cmp!==token || !res) return;
+      L.endEval = res;
+      (res.pv||[]).forEach(function(u){
+        if (L.moves.length>=6) return;
+        var mv = c.move({from:u.slice(0,2), to:u.slice(2,4), promotion:u[4]||"q"});
+        if (mv) L.moves.push(mv);
+      });
+      L.len = Math.min(L.moves.length, 6);
+      renderCompare();
+    });
+  });
+  $("cmpTitle").textContent = "Move " + m.number + (m.color==="w" ? ". " : "… ") + "You vs better";
+  $("compareView").classList.remove("hidden");
+  renderCompare();
+  $("cmpClose").focus();
+}
+function closeCompare(){
+  if (cmp && cmp.timer) clearTimeout(cmp.timer);
+  cmp = null; $("compareView").classList.add("hidden");
+}
+function compareCol(L, kind){
+  var m = cmp.m, k = Math.min(cmp.step, L.len), c = new Chess(L.fen), last = null;
+  for (var i=0;i<k;i++) last = c.move(L.moves[i]);
+  var start = new Chess(m.fenBefore);
+  var mat = balanceFor(c, m.color) - balanceFor(start, m.color);
+  var nextMv = L.moves[k] && k < L.len ? L.moves[k] : null;
+  var arrowsL = nextMv ? [{from:nextMv.from, to:nextMv.to, color: kind==="best" ? "#5aa65a" : "#d9473f"}] : [];
+  var win = Math.round(winPercent(kind==="best" ? m.cpBefore : m.cpAfter));
+  var seq = L.moves.slice(0, L.len).map(function(mv,i){
+    return "<span class=\"" + (i===k-1 ? "cur" : i<k ? "done" : "") + "\">" + escHtml(mv.san) + "</span>";
+  }).join(" ");
+  var top = kind==="best" ? "#3d8a3f" : ({inaccuracy:"#e0c33a", mistake:"#eda13c", blunder:"#d9473f"}[m.cls] || "#999");
+  return "<div class=\"cmp-col\" style=\"border-top-color:" + top + "\">" +
+    "<div><div class=\"lab\">" + (kind==="best" ? "BETTER WAS" : (reviewedSide(m) && review.reviewColor!=="both" ? "YOU PLAYED" : "PLAYED")) + "</div>" +
+    "<div class=\"san\">" + escHtml(kind==="best" ? m.bestSan : m.san) + " <span class=\"badge cls-" + (kind==="best" ? "good" : m.cls) + "\">" +
+    (kind==="best" ? "Best" : CLS_LABEL[m.cls]) + "</span></div></div>" +
+    "<div class=\"mb\">" + miniBoardSVG(c.fen(), {flip: review.reviewColor==="b", last:last, arrows:arrowsL,
+       label:(kind==="best" ? "Better line" : "Game line") + " after " + k + " moves"}) + "</div>" +
+    "<div class=\"seq\">" + seq + "</div>" +
+    "<div class=\"tiles\"><div class=\"tile\"><small>MATERIAL</small><b>" + fmtMaterial(mat) + "</b></div>" +
+    "<div class=\"tile\"><small>WINNING CHANCES</small><b>" + win + "%</b></div></div>" +
+    "<p>" + (kind==="best" ? m.whyBest.text : m.whyPlayed.text) + "</p></div>";
+}
+function renderCompare(){
+  if (!cmp) return;
+  var maxLen = Math.max(cmp.played.len, cmp.best.len);
+  $("cmpGrid").innerHTML = compareCol(cmp.played, "played") + compareCol(cmp.best, "best");
+  $("cmpBack").disabled = cmp.step<=1;
+  $("cmpFwd").disabled = cmp.step>=maxLen;
+  $("cmpPlay").textContent = cmp.timer ? "❚❚ Pause" : (cmp.step>=maxLen ? "↺ Replay" : "▶ Play both");
+}
+function compareStep(d){
+  if (!cmp) return;
+  var maxLen = Math.max(cmp.played.len, cmp.best.len);
+  cmp.step = clamp(cmp.step + d, 1, maxLen);
+  renderCompare();
+}
+function comparePlay(){
+  if (!cmp) return;
+  if (cmp.timer){ clearTimeout(cmp.timer); cmp.timer = null; renderCompare(); return; }
+  var maxLen = Math.max(cmp.played.len, cmp.best.len);
+  if (cmp.step>=maxLen) cmp.step = 1;
+  var tick = function(){
+    if (!cmp) return;
+    if (cmp.step>=maxLen){ cmp.timer = null; renderCompare(); return; }
+    cmp.step++; cmp.timer = setTimeout(tick, 1100); renderCompare();
+  };
+  cmp.timer = setTimeout(tick, 700); renderCompare();
 }
 
 /* ---------- review: "Show me" line playback ---------- */
@@ -2656,6 +3147,15 @@ function wire(){
   $("revPrev").addEventListener("click", function(){ if (review){ review.navigated = true; showReviewMove(review.cursor-1); } });
   $("revNext").addEventListener("click", function(){ if (review){ review.navigated = true; showReviewMove(review.cursor+1); } });
   $("moveCard").addEventListener("click", onMoveCardClick);
+  $("verdictPanel").addEventListener("click", onVerdictClick);
+  $("dangerBtn").addEventListener("click", function(){ setDanger(!settings.danger); });
+  $("optSafety").addEventListener("change", function(e){ settings.safety = e.target.checked; persistSettings(); });
+  $("optAlerts").addEventListener("change", function(e){ settings.alerts = e.target.checked; persistSettings(); });
+  $("cmpClose").addEventListener("click", closeCompare);
+  $("cmpBack").addEventListener("click", function(){ compareStep(-1); });
+  $("cmpFwd").addEventListener("click", function(){ compareStep(1); });
+  $("cmpPlay").addEventListener("click", comparePlay);
+  $("compareView").addEventListener("click", function(e){ if (e.target===$("compareView")) closeCompare(); });
   $("evalGraph").addEventListener("click", evalGraphClick);
   $("changeGameBtn").addEventListener("click", function(){
     $("importPanel").classList.toggle("hidden");
@@ -2667,6 +3167,12 @@ function wire(){
     persistStats(); renderStats();
   });
   document.addEventListener("keydown", function(e){
+    if (cmp){
+      if (e.key==="Escape"){ closeCompare(); e.preventDefault(); }
+      else if (e.key==="ArrowLeft"){ compareStep(-1); e.preventDefault(); }
+      else if (e.key==="ArrowRight"){ compareStep(1); e.preventDefault(); }
+      return;
+    }
     if (mode!=="review" || !review || !review.ready || review.find) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||"")) return;
     var d = e.key==="ArrowLeft" ? -1 : e.key==="ArrowRight" ? 1 : 0;
@@ -2680,6 +3186,9 @@ function wire(){
 
 /* ---------- init ---------- */
 applySettingsToUI();
+$("optSafety").checked = settings.safety!==false;
+$("optAlerts").checked = settings.alerts!==false;
+setDanger(!!settings.danger);
 $("changedPanel").classList.toggle("hidden", !settings.layers.changed);
 wire();
 loadStockfish();
