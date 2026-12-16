@@ -173,6 +173,47 @@
   .hidden{display:none!important}
   .err{color:var(--blunder);font-weight:600}
   .kbd-hint{font-size:12px;color:var(--muted)}
+
+  /* ---- Fit the board and coach panel on one screen ---- */
+  .wrap{padding:10px 14px 24px}
+  header.top{margin-bottom:2px;align-items:center}
+  h1{font-size:22px}
+  .tagline{font-size:13px}
+  .tabs{margin:6px 0 8px}
+  .tabs button{min-height:36px;padding:6px 12px}
+  .player-line{min-height:26px;padding:2px}
+  .board-row{justify-content:center}
+  /* Board never taller than the viewport minus the header, tabs and name lines. */
+  .board-shell{flex:1 1 auto;width:100%;--chrome:190px;
+    max-width:max(260px, calc(100vh - var(--chrome)));
+    max-width:max(260px, calc(100svh - var(--chrome)))}
+  .eval-bar{min-height:120px}
+  @media (min-width:881px){
+    /* Coach panel stays beside the board and scrolls on its own. */
+    .layout > section:last-child{position:sticky;top:10px;max-height:calc(100vh - 20px);
+      max-height:calc(100svh - 20px);overflow:auto;overscroll-behavior:contain}
+    .layout > section:first-child{position:sticky;top:10px}
+  }
+  @media (max-width:880px){
+    .wrap{padding:8px 10px 20px}
+    header.top{flex-wrap:nowrap}
+    h1{font-size:19px}
+    .tagline{display:none}
+    .pill{font-size:11px;padding:4px 8px}
+    .tabs{gap:4px;flex-wrap:nowrap}
+    .tabs button{flex:1 1 0;min-height:34px;padding:4px 6px;font-size:13px}
+    .eval-wrap{gap:3px} .eval-bar{width:12px} .eval-num{font-size:10px;min-width:26px}
+    .board-row{gap:6px}
+    /* Leave room under the board for the verdict on phones. */
+    .board-shell{--chrome:330px}
+    /* Phones: board, then the coach verdict, then the move list. */
+    .layout{display:flex;flex-direction:column;gap:10px}
+    .layout > section:first-child{display:contents}
+    .layout .board-row{order:1;width:100%}
+    .layout > section:last-child{order:2}
+    #movesPanel{order:3}
+    #boardHint{order:4;margin:0}
+  }
 </style>
 </head>
 <body>
@@ -1395,9 +1436,12 @@ function doUserMove(moveObj){
 function judgeUserMove(fenBefore, mv, pre, after){
   var sign = userColor==="w" ? 1 : -1;
   var cpBefore = sign*pre.cpWhite, cpAfter = sign*after.cpWhite;
-  var loss = Math.max(0, cpBefore - cpAfter);
   var playedUci = mv.from+mv.to+(mv.promotion||"");
   var playedBest = pre.bestUci && playedUci===pre.bestUci;
+  // Playing the engine's own best move can't lose anything; any eval gap is
+  // just noise between two short searches (it used to say "Inaccuracy … best was e4").
+  if (playedBest) cpAfter = Math.max(cpAfter, cpBefore);
+  var loss = Math.max(0, cpBefore - cpAfter);
   var cls = classifyLoss(loss, playedBest);
   var motifsPlayed = detectMotifs(fenBefore, mv);
   var motifBest = pre.bestUci ? detectMotifs(fenBefore, pre.bestUci) : [];
@@ -1757,10 +1801,12 @@ function finishReviewAnalysis(){
     var pre = review.analyses[i], after = review.analyses[i+1];
     var sign = m.color==="w" ? 1 : -1;
     var cpBefore = sign*pre.cpWhite, cpAfter = sign*after.cpWhite;
-    m.loss = Math.max(0, cpBefore-cpAfter);
     m.playedUci = m.from+m.to+m.promotion;
+    var playedBest = pre.bestUci && m.playedUci===pre.bestUci;
+    if (playedBest) cpAfter = Math.max(cpAfter, cpBefore);   // best move loses nothing
+    m.loss = Math.max(0, cpBefore-cpAfter);
     m.bestUci = pre.bestUci; m.bestSan = pre.bestSan;
-    m.cls = classifyLoss(m.loss, pre.bestUci && m.playedUci===pre.bestUci);
+    m.cls = classifyLoss(m.loss, playedBest);
     m.accuracy = moveAccuracy(cpBefore, cpAfter);
     var motifsBest = pre.bestUci ? detectMotifs(m.fenBefore, pre.bestUci) : [];
     m.motifBest = motifsBest[0] || null;
