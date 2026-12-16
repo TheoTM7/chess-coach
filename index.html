@@ -342,6 +342,18 @@
   .health div{display:flex;gap:8px;align-items:center;font-size:14px;margin:5px 0}
   .health .ic{flex:0 0 22px;height:22px;font-size:12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
   .ic.wait{background:#8b978d}
+
+  /* ---- Step-by-step explainer ---- */
+  .sq.faded .piece{opacity:.28}
+  .ex{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+  .ex-top{display:flex;align-items:center;gap:10px}
+  .ex-num{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+  .ex-title{font-weight:800;font-size:17px;flex:1}
+  .ex-dots{font-size:12px;letter-spacing:4px;color:var(--muted);white-space:nowrap}
+  .ex p{margin:8px 0;font-size:15px;line-height:1.5}
+  .ex-nav{display:flex;gap:8px}
+  .ex-nav button{min-height:44px}
+  .ex-nav button.primary{flex:1}
 </style>
 </head>
 <body>
@@ -1229,6 +1241,7 @@ function resetCounters(){
 resetCounters();
 
 function currentChess(){
+  if (explain && explain.mode===mode) return explain.chess;
   if (mode==="review" && review) return review.chess;
   if (mode==="openings") return op ? op.chess : opIdle;
   return game;
@@ -1241,6 +1254,7 @@ function myColor(){
 
 /* ---------- board rendering ---------- */
 function layersVisible(){
+  if (explain && explain.mode===mode) return false;
   if (settings.wheels==="test") return false;
   if (settings.wheels==="fading" && mode==="coach" && phase==="user" && !justMoved && !puzzle) return false;
   return true;
@@ -1269,6 +1283,7 @@ function render(){
   }
   var checkSq = chess.in_check() ? kingSquare(map, chess.turn()) : null;
   var dm = settings.danger ? dangerInfo(map, atk, mine) : null;
+  var exFocus = explain && explain.mode===mode ? explain.steps[explain.i].focus : null;
   var ranks = boardOrientation==="w" ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
   var files = boardOrientation==="w" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
   ranks.forEach(function(r, ri){
@@ -1315,6 +1330,7 @@ function render(){
         div.appendChild(span);
       }
       if (pc && canPickUp(chess, pc)) div.classList.add("movable");
+      if (pc && exFocus && exFocus.indexOf(sq)<0) div.classList.add("faded");
       if (drag && drag.from===sq && drag.active) div.classList.add("drag-src");
       boardEl.appendChild(div);
     });
@@ -1471,7 +1487,7 @@ function renderPlayerLines(map){
 /* Coach-game clocks: time each side has spent (no time limit, just awareness). */
 var clocks = {w:0, b:0};
 function fmtClock(ms){ var t = Math.floor(ms/1000); return Math.floor(t/60) + ":" + ("0" + (t%60)).slice(-2); }
-function clocksActive(){ return mode==="coach" && !puzzle && phase!=="over"; }
+function clocksActive(){ return mode==="coach" && !puzzle && phase!=="over" && phase!=="blunderPause"; }
 function renderClocks(){
   var on = clocksActive(), top = opp(boardOrientation), bot = boardOrientation;
   [["topClock", top], ["bottomClock", bot]].forEach(function(p){
@@ -1544,6 +1560,8 @@ function newGame(){
   arrows=[]; bestSquares=null; visionSquare=null; lastMoveSquares=null;
   hintLevel=0; justMoved=false; preAnalysis=null;
   tactic = null; pendingSafety = null; lastBotSan = null; clocks = {w:0, b:0};
+  if (explain && explain.mode==="coach") explain = null;
+  $("playOnBtn").textContent = "Play on anyway";
   resetCounters(); gameRecorded=false;
   $("blunderActions").classList.add("hidden");
   $("puzzleActions").classList.add("hidden");
@@ -1822,8 +1840,10 @@ function judgeUserMove(fenBefore, mv, pre, after){
       (h.undefended ? ", defended by nobody." : ", defended fewer times than attacked.") + "</p>";
   }
   // What the opponent threatens now (their best move's motif).
+  var oppMotifsTxt = "";
   if (after.bestUci && !game.game_over()){
     var oppMotifs = detectMotifs(game.fen(), after.bestUci);
+    if (oppMotifs.length) oppMotifsTxt = "They have " + motifPhrase(oppMotifs[0]) + ": " + oppMotifs[0].detail;
     if (oppMotifs.length && (cls==="mistake"||cls==="blunder"))
       body += "<p>Now they have a <b>" + oppMotifs[0].name + "</b>: " + oppMotifs[0].detail + "</p>";
   }
@@ -1838,8 +1858,28 @@ function judgeUserMove(fenBefore, mv, pre, after){
   render(); updateVisionInfo();
 
   if (game.game_over()){ finishGame(); return; }
+  if (cls==="blunder" || cls==="mistake"){
+    var exM = {fenBefore:fenBefore, fenAfter:game.fen(), color:userColor, capturedType:mv.captured||null, hangingAfter:hang};
+    var eb = null, ep = null;
+    try { eb = explainBest(exM, pre); ep = explainPlayed(exM, pre, after, eb); } catch(e){}
+    var steps = buildExplainSteps(fenBefore, mv, after.bestUci || null, pre.bestUci || null, {
+      mine: "That drops about <b>" + (loss/100).toFixed(1) + " pawns</b>.",
+      threat: ep ? ep.text : (oppMotifsTxt || ""),
+      better: eb ? eb.text : (motifBest.length ? motifBest[0].detail : "")}, userColor);
+    if (steps && steps.length>1 && settings.wheels!=="test"){
+      exStart("coach", steps);
+      $("verdictBody").innerHTML = tacticNote + exHtml();
+      render();
+    }
+  }
   if (cls==="blunder"){
     phase = "blunderPause";
+    $("blunderActions").classList.remove("hidden");
+    return;
+  }
+  if (explain && explain.mode==="coach"){
+    phase = "blunderPause";
+    $("playOnBtn").textContent = "Continue";
     $("blunderActions").classList.remove("hidden");
     return;
   }
@@ -1936,6 +1976,7 @@ function recordGameIfNeeded(result){
 }
 function takeback(){
   if (phase==="thinking" || phase==="puzzle") return;
+  if (explain && explain.mode==="coach"){ explain = null; $("playOnBtn").textContent = "Play on anyway"; }
   $("blunderActions").classList.add("hidden");
   // Undo bot + user move (or just the user's blunder while paused).
   var undone = game.undo();
@@ -2013,6 +2054,8 @@ function onVerdictClick(e){
   } else if (b.dataset.safe==="play" && pendingSafety){
     var mo = pendingSafety.move; arrows = [];
     doUserMove(mo, true);
+  } else if (b.dataset.ex!=null && explain && explain.mode==="coach"){
+    exGo(parseInt(b.dataset.ex,10));
   } else if (b.dataset.tac==="hint"){
     tacticHint();
   } else if (b.dataset.tac==="skip"){
@@ -3278,21 +3321,27 @@ function showReviewMove(index){
     html += "<p>A standard opening move.</p>";
   } else if (m.flagged){
     var mineMove = reviewedSide(m) && review.reviewColor!=="both";
-    html += "<p class=\"muted\">" + (mineMove ? "Your" : escHtml(mover) + "'s") + " winning chances dropped by about " +
-      Math.round(m.winDrop) + "%" + (m.deepDone || !reviewedSide(m) ? "" : " (double-checking…)") + ".</p>";
+    if (!(m.deepDone || !reviewedSide(m))) html += "<p class=\"muted\">Double-checking this move…</p>";
     if (m.capturedType && (m.cls==="mistake" || m.cls==="blunder"))
       html += "<div class=\"trap\"><b class=\"k\">TRAP</b>The " + NAMES[m.capturedType] + " on " + m.to +
         " looked free. It wasn't.</div>";
-    html += whyBlock("What goes wrong", m.whyPlayed, "played");
-    html += whyBlock("Better was " + escHtml(m.bestSan||""), m.whyBest, "best");
+    var exSteps = m.bestUci ? buildExplainSteps(m.fenBefore, {from:m.from, to:m.to, promotion:m.promotion}, m.whyPlayed ? m.whyPlayed.line.ucis[0] : null, m.bestUci,
+      {mine:(mineMove ? "Your" : escHtml(mover) + "'s") + " winning chances dropped by about " + Math.round(m.winDrop) + "%.",
+       threat: m.whyPlayed ? m.whyPlayed.text : "", better: m.whyBest ? m.whyBest.text : ""}, m.color) : null;
+    if (exSteps && exSteps.length>1){
+      explain = {mode:"review", steps:exSteps, i:0, chess:null};
+      html += exHtml();
+      html += "<div class=\"btn-row\">" + (m.whyPlayed && m.whyPlayed.line.ucis.length ? "<button data-line=\"played\">▶ Play out their line</button>" : "") +
+        (m.whyBest && m.whyBest.line.ucis.length ? "<button data-line=\"best\">▶ Play out the better line</button>" : "") + "</div>";
+    } else {
+      html += whyBlock("What goes wrong", m.whyPlayed, "played");
+      html += whyBlock("Better was " + escHtml(m.bestSan||""), m.whyBest, "best");
+    }
     html += "<div class=\"btn-row\">" +
       (reviewedSide(m) ? "<button class=\"primary\" data-find=\"1\">Try to find the better move</button>" : "") +
       (m.whyBest && m.whyPlayed ? "<button data-cmp=\"1\">You vs better, side by side</button>" : "") + "</div>";
-    if (m.bestUci){
-      arrows = [{from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4), color:"#e8b34b"}];
-      bestSquares = {from:m.bestUci.slice(0,2), to:m.bestUci.slice(2,4)};
-    }
     review.chess = new Chess(m.fenAfter);
+    if (explain && explain.mode==="review") exGo(0, true);
   } else if (m.cls==="great"){
     html += "<p><b>" + escHtml(m.motifsPlayed[0].label) + "!</b> " + m.motifsPlayed[0].detail + "</p>";
   } else {
@@ -3317,6 +3366,8 @@ function onMoveCardClick(e){
     if (why) playLineOnBoard(why.line, t.dataset.line);
   } else if (t.dataset.find){
     startFind(review.cursor);
+  } else if (t.dataset.ex!=null && explain){
+    exGo(parseInt(t.dataset.ex,10));
   } else if (t.dataset.cmp){
     openCompare(review.cursor);
   } else if (t.dataset.lineStep){
@@ -3328,6 +3379,83 @@ function onMoveCardClick(e){
   } else if (t.dataset.findAgain){
     startFind(review.cursor);
   }
+}
+
+/* ---------- one step at a time: your move, their answer, the better move ---------- */
+var explain = null;   // {mode, steps:[{title,color,text,fen,arrows,focus,last}], i, chess}
+var EX_COLORS = {mine:"#e8b34b", threat:"#e5534b", better:"#7fc97f"};
+function uciMove(fen, uci){
+  var c = new Chess(fen);
+  return c.move({from:uci.slice(0,2), to:uci.slice(2,4), promotion:uci[4]||"q"}) ? c : null;
+}
+// fenBefore, played {from,to,san}, replyUci (may be null), bestUci, texts {mine, threat, better}, mover color
+function buildExplainSteps(fenBefore, played, replyUci, bestUci, texts, mover){
+  var steps = [], c1 = new Chess(fenBefore), pm = c1.move({from:played.from, to:played.to, promotion:played.promotion||"q"});
+  if (!pm) return null;
+  var fenAfter = c1.fen();
+  steps.push({title:"You played " + pm.san, color:"#c99a2e", text:texts.mine, fen:fenAfter,
+    arrows:[{from:pm.from, to:pm.to, color:EX_COLORS.mine}], focus:[pm.to], last:{from:pm.from, to:pm.to}});
+  if (replyUci){
+    var c2 = new Chess(fenAfter), rm = c2.move({from:replyUci.slice(0,2), to:replyUci.slice(2,4), promotion:replyUci[4]||"q"});
+    if (rm){
+      var mot = detectMotifs(fenAfter, replyUci).filter(function(x){ return x.targets && x.targets.length; })[0];
+      var targets = mot ? mot.targets.filter(function(t){ return t!==rm.to; }) : [];
+      if (!targets.length){
+        var mp = boardMap(c2);
+        targets = attacksFrom(mp, rm.to).filter(function(t){ return mp[t] && mp[t].color===mover && mp[t].type!=="k"; })
+          .sort(function(a,b){ return VALUES[mp[b].type]-VALUES[mp[a].type]; }).slice(0,2);
+        if (!targets.length){
+          var hang = hangingPieces(mp, attackMap(mp), mover).filter(function(h){ return h.value>=300; })[0];
+          if (hang && hang.square!==rm.to) targets = [hang.square];
+        }
+      }
+      var arr = [{from:rm.from, to:rm.to, color:EX_COLORS.threat}];
+      targets.slice(0,2).forEach(function(t){ arr.push({from:rm.to, to:t, color:EX_COLORS.threat}); });
+      steps.push({title:"Their answer: " + rm.san, color:"#d9473f", text:texts.threat, fen:c2.fen(),
+        arrows: targets.length ? arr.slice(1) : arr, focus:[rm.to].concat(targets), last:{from:rm.from, to:rm.to}});
+    }
+  }
+  if (bestUci){
+    var c3 = new Chess(fenBefore), bm = c3.move({from:bestUci.slice(0,2), to:bestUci.slice(2,4), promotion:bestUci[4]||"q"});
+    if (bm){
+      var bmot = detectMotifs(fenBefore, bestUci).filter(function(x){ return x.targets && x.targets.length; })[0];
+      var bt = bmot ? bmot.targets.filter(function(t){ return t!==bm.to; }) : [];
+      var foc = [bm.from].concat(bt);
+      if (bm.flags.indexOf("k")>=0) foc.push(bm.color==="w" ? "h1" : "h8");
+      if (bm.flags.indexOf("q")>=0) foc.push(bm.color==="w" ? "a1" : "a8");
+      if (bm.captured) foc.push(bm.to);
+      steps.push({title:"Better was " + bm.san, color:"#4e8a2a", text:texts.better, fen:fenBefore,
+        arrows:[{from:bm.from, to:bm.to, color:EX_COLORS.better}], focus:foc, last:null});
+    }
+  }
+  return steps;
+}
+function exStart(modeName, steps){
+  explain = {mode:modeName, steps:steps, i:0, chess:null};
+  exGo(0, true);
+}
+function exGo(i, quiet){
+  if (!explain) return;
+  explain.i = clamp(i, 0, explain.steps.length-1);
+  var st = explain.steps[explain.i];
+  explain.chess = new Chess(st.fen);
+  arrows = st.arrows.slice(); bestSquares = null; lastMoveSquares = st.last; selected = null; legalTargets = [];
+  var box = document.querySelector(explain.mode==="review" ? "#revDetail .ex" : "#verdictBody .ex");
+  if (box) box.outerHTML = exHtml();
+  if (!quiet) render();
+}
+function exHtml(){
+  if (!explain) return "";
+  var st = explain.steps[explain.i], n = explain.steps.length, dots = "";
+  for (var k=0;k<n;k++) dots += k===explain.i ? "●" : "○";
+  var last = explain.i===n-1;
+  return "<div class=\"ex\"><div class=\"ex-top\"><span class=\"ex-num\" style=\"background:" + st.color + "\">" + (explain.i+1) +
+    "</span><span class=\"ex-title\">" + escHtml(st.title) + "</span><span class=\"ex-dots\" aria-label=\"Step " + (explain.i+1) + " of " + n + "\">" + dots + "</span></div>" +
+    "<p>" + (st.text||"") + "</p>" +
+    "<div class=\"ex-nav\"><button data-ex=\"" + (explain.i-1) + "\"" + (explain.i===0 ? " disabled" : "") + " aria-label=\"Previous step\">◀</button>" +
+    "<button class=\"primary\" data-ex=\"" + (last ? 0 : explain.i+1) + "\">" +
+    (last ? "↺ Start again" : "Next: " + escHtml(explain.steps[explain.i+1].title.replace(/:.*$/, "").replace(/ was .*$/, " move").toLowerCase()) + " ▶") +
+    "</button></div></div>";
 }
 
 /* ---------- review: you vs better, side by side ---------- */
@@ -3427,6 +3555,7 @@ function comparePlay(){
 
 /* ---------- review: "Show me" line playback ---------- */
 function stopLine(){
+  if (explain && explain.mode==="review") explain = null;
   if (review && review.line && review.line.timer) clearTimeout(review.line.timer);
   if (review) review.line = null;
 }
@@ -3633,6 +3762,7 @@ function wire(){
     boardOrientation = opp(boardOrientation); render();
   });
   $("retryBtn").addEventListener("click", function(){
+    explain = null; $("playOnBtn").textContent = "Play on anyway";
     $("blunderActions").classList.add("hidden");
     game.undo(); // undo the blunder, same position again
     phase = "user"; justMoved = false; arrows=[]; bestSquares=null;
@@ -3644,6 +3774,9 @@ function wire(){
     prepareUserTurn();
   });
   $("playOnBtn").addEventListener("click", function(){
+    explain = null; arrows = []; $("playOnBtn").textContent = "Play on anyway";
+    var hv = game.history({verbose:true}).slice(-1)[0];
+    lastMoveSquares = hv ? {from:hv.from, to:hv.to} : null; render();
     $("blunderActions").classList.add("hidden");
     phase = "thinking";
     setTimeout(botMove, 300);
