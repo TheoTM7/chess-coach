@@ -344,9 +344,18 @@
   .ic.wait{background:#8b978d}
 
   /* ---- One clear path ---- */
-  .tabs .more-tab{display:none}
-  .tabs.open .more-tab,.tabs .more-tab[aria-selected=true]{display:block}
-  .tabs .more-btn{flex:0 0 auto;border-radius:999px;background:transparent}
+  .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media (max-width:520px){ .home-grid{grid-template-columns:minmax(0,1fr)} }
+  .hcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);min-height:118px;cursor:pointer}
+  .hcard:hover{border-color:var(--accent)}
+  .hcard .hi{font-size:26px;line-height:1}
+  .hcard b{font-size:17px}
+  .hcard small{font-size:13px;color:var(--muted);line-height:1.4;flex:1}
+  .hcard .hgo{font-size:13px;font-weight:800;color:var(--accent)}
+  .hcard .hbadge{background:var(--accent);color:#1d1c1a;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:6px}
+  .guided{margin-top:14px}
+  .guided summary{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+  .guided .ssteps{margin-top:10px}
   .session-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:0 0 8px;font-size:14px}
   .session-bar span{flex:1 1 200px}
   .session-bar button{min-height:34px}
@@ -433,12 +442,11 @@
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Mode">
-    <button role="tab" id="tab-today" aria-selected="true">Today</button>
-    <button role="tab" id="tab-coach" class="more-tab" aria-selected="false">Coach game</button>
-    <button role="tab" id="tab-review" class="more-tab" aria-selected="false">Review</button>
-    <button role="tab" id="tab-openings" class="more-tab" aria-selected="false">Openings</button>
-    <button role="tab" id="tab-stats" class="more-tab" aria-selected="false">My profile</button>
-    <button id="moreBtn" class="more-btn" aria-expanded="false">More ▾</button>
+    <button role="tab" id="tab-today" aria-selected="true">Home</button>
+    <button role="tab" id="tab-review" aria-selected="false">Review</button>
+    <button role="tab" id="tab-coach" aria-selected="false">Play</button>
+    <button role="tab" id="tab-openings" aria-selected="false">Openings</button>
+    <button role="tab" id="tab-stats" aria-selected="false">Profile</button>
   </nav>
   <div id="sessionBar" class="session-bar hidden" aria-live="polite"></div>
 
@@ -471,15 +479,17 @@
       <div id="view-today" class="hidden">
         <div class="today-grid">
           <div>
-            <p class="path-kicker">TODAY'S SESSION</p>
-            <h2 class="today-h" id="todayHead">Today's session</h2>
-            <div id="todaySteps" class="ssteps"></div>
-            <div class="today-go"><button class="primary big" id="todayGo">Start ▶</button><span class="muted" id="todayGoNote"></span></div>
+            <h2 class="today-h">What do you want to do?</h2>
+            <div id="homeGrid" class="home-grid"></div>
+            <details class="guided" id="guidedBox">
+              <summary><b>Not sure? Follow a guided session</b><span class="muted" id="todayHead"></span></summary>
+              <div id="todaySteps" class="ssteps"></div>
+              <div class="today-go"><button class="primary" id="todayGo">Start ▶</button><span class="muted" id="todayGoNote"></span></div>
+            </details>
           </div>
           <div>
             <div class="panel" id="focusCard"></div>
             <div class="panel today-nums" id="todayNums"></div>
-            <p class="muted">Free play, the full review, the openings library and your profile are under <b>More</b>.</p>
           </div>
         </div>
       </div>
@@ -493,6 +503,7 @@
             <button class="primary" id="retryBtn">Retry this position</button>
             <button id="playOnBtn">Play on anyway</button>
           </div>
+          <div class="btn-row hidden" id="askRow"><button id="askHint">💡 Show me a hint</button></div>
           <div class="btn-row hidden" id="puzzleActions">
             <button id="puzzleSolutionBtn">Show solution</button>
             <button id="puzzleBackBtn">Back to review</button>
@@ -738,6 +749,9 @@ var stats = loadJSON("chessCoach.stats.v1", {
 if (settings.danger==null) settings.danger = false;
 if (settings.safety==null) settings.safety = true;
 if (settings.alerts==null) settings.alerts = true;
+// Clean board by default: no threats, warnings or tactic alerts before you move unless you ask.
+if (!settings.revealV1){ settings.revealV1 = true; settings.wheels = "fading"; settings.safety = false; settings.alerts = false; settings.danger = false;
+  try{ localStorage.setItem("chessCoach.settings.v1", JSON.stringify(settings)); }catch(e){} }
 if (stats.tacticsFound==null){ stats.tacticsFound = 0; stats.tacticStreak = 0; stats.bestStreak = 0; stats.safetyCatches = 0; }
 function persistSettings(){ saveJSON("chessCoach.settings.v1", settings); }
 function persistStats(){ saveJSON("chessCoach.stats.v1", stats); }
@@ -1353,6 +1367,7 @@ function layersVisible(){
   return true;
 }
 function render(){
+  if ($("askRow")) $("askRow").classList.toggle("hidden", !(mode==="coach" && phase==="user" && !puzzle && !pendingSafety && !tactic && settings.wheels!=="test"));
   var chess = currentChess();
   var map = boardMap(chess), atk = attackMap(map);
   var boardEl = $("board");
@@ -3864,13 +3879,9 @@ function wire(){
   ["today","coach","review","openings","stats"].forEach(function(m){
     $("tab-"+m).addEventListener("click", function(){ switchMode(m); });
   });
-  $("moreBtn").addEventListener("click", function(){
-    var nav = document.querySelector(".tabs"), open = !nav.classList.contains("open");
-    nav.classList.toggle("open", open);
-    this.setAttribute("aria-expanded", open ? "true" : "false");
-    this.textContent = open ? "Less ▴" : "More ▾";
-  });
   $("view-today").addEventListener("click", onTodayClick);
+  $("askHint").addEventListener("click", function(){ showHint(); });
+  $("view-today").addEventListener("keydown", function(e){ var c = e.target.closest && e.target.closest("[data-home]"); if (c && e.key==="Enter" && e.target===c) homeGo(c.dataset.home); });
   $("sessionBar").addEventListener("click", onSessionBarClick);
   $("pathCard").addEventListener("click", onPathClick);
   $("verdictPanel").addEventListener("click", onDeckClick);
@@ -4169,7 +4180,7 @@ function finishDeckRun(){
   setVerdict("great", n ? "Puzzles done ✓" : "No puzzles due",
     (n ? "<p>You solved <b>" + s + " of " + n + "</b> on the first try. The ones you missed come back tomorrow; the ones you got come back later.</p>"
        : "<p>Review a game and its mistakes become puzzles here.</p>") +
-    "<div class=\"btn-row\"><button class=\"primary big\" data-deck=\"home\">" + (sess.active ? "Next step ▶" : "Back to today ▶") + "</button></div>");
+    "<div class=\"btn-row\"><button class=\"primary big\" data-deck=\"home\">" + (sess.active ? "Next step ▶" : "Back to home ▶") + "</button></div>");
   deckRun = null;
   render();
 }
@@ -4301,7 +4312,7 @@ function pathRender(){
     html += "<div class=\"path-nav\"><button data-path=\"back\" aria-label=\"Back\">◀</button>" +
       (inSession ? "<button class=\"primary big\" data-path=\"session\">" + (nxs ? "Next step: " + {puzzles:"puzzles", opening:"opening drill", coach:"coach game"}[nxs.id] : "Finish today") + " ▶</button>"
                  : (deckDue().length ? "<button class=\"primary big\" data-path=\"puzzles\">Practise them now ▶</button>"
-                                     : "<button class=\"primary big\" data-path=\"today\">Back to today ▶</button>")) + "</div>" +
+                                     : "<button class=\"primary big\" data-path=\"today\">Back to home ▶</button>")) + "</div>" +
       "<details class=\"path-more\"><summary>More</summary><div class=\"btn-row\"><button data-path=\"full\">Full review with every move</button>" +
       "<button data-path=\"again\">Start this review again</button></div></details>";
   }
@@ -4347,7 +4358,7 @@ function sessSteps(){
       sub: due ? "Positions from your games, coming back until you solve them." : (deck.length ? "Nothing due today. Nice." : "Review a game first; its mistakes become puzzles here."),
       mins: Math.max(2, due*2), done: !!sess.done.puzzles || (!due && !reviewPending)},
     {id:"opening", title:"Opening drill: " + ol.o.name, sub: escHtml(ol.l.name) + (ol.why ? " · " + ol.why : ""), mins:4, done: !!sess.done.opening},
-    {id:"coach", title:"Coach game with Safety check on", sub:"Bot around " + settings.bot + ". Goal: no piece left hanging.", mins:10, done: !!sess.done.coach}
+    {id:"coach", title:"Coach game", sub:"Bot around " + settings.bot + ". Goal: no piece left hanging.", mins:10, done: !!sess.done.coach}
   ];
 }
 function pickOpeningLine(){
@@ -4394,7 +4405,6 @@ function sessStart(id){
     switchMode("openings");
     opStart(ol.o, [ol.l], true);
   } else if (id==="coach"){
-    settings.safety = true; $("optSafety").checked = true; persistSettings();
     switchMode("coach");
     newGame();
   }
@@ -4405,12 +4415,44 @@ function sessNext(){
   if (nx) sessStart(nx.id);
   else { sess.active = null; sessSave(); switchMode("today"); }
 }
+function homeCards(){
+  var g = todayGame, due = deckDue().length, ol = pickOpeningLine(), f = profileFocus();
+  var lastSub = todayGameState==="ok" ? "Last game: vs " + escHtml(g.opp) + ", you " + {win:"won", loss:"lost", draw:"drew"}[g.res] + ". Step through the moments that decided it."
+    : todayGameState==="loading" || todayGameState==="idle" ? "Looking up your last Chess.com game…" : "Pick one of your Chess.com games or paste one.";
+  return [
+    {id:"review", icon:"🔍", title:"Review a game", sub:lastSub, go: todayGameState==="ok" ? "Review last game ▶" : "Pick a game ▶"},
+    {id:"puzzles", icon:"🧩", title:"Puzzles from your mistakes", badge: due || "",
+      sub: due ? due + " waiting. Positions from your own games." : deck.length ? "Nothing due today. Review another game to add more." : "Review a game and its mistakes turn into puzzles here.",
+      go: due ? "Start puzzles ▶" : "", off: !due},
+    {id:"openings", icon:"📖", title:"Learn openings", sub:"Next up: " + escHtml(ol.o.name) + ", " + escHtml(ol.l.name) + ".", go:"Drill it ▶", alt:"All openings"},
+    {id:"coach", icon:"♟", title:"Play the coach", sub:"A game against a bot around " + settings.bot + ". Clean board; ask for a hint only when you want one.", go:"New game ▶"},
+    {id:"profile", icon:"📊", title:"My profile", sub: f ? "Focus: " + escHtml(f.title) + "." : "Read your Chess.com games and see how you tend to lose.", go: f ? "Open ▶" : "Read my games ▶"}
+  ];
+}
+function homeGo(id, alt){
+  if (id==="review"){
+    if (todayGameState==="ok" && !alt){ switchMode("review"); $("reviewAs").value = "auto"; $("pgnInput").value = todayGame.pgn; analyzeReview(todayGame.pgn); if (review) review.url = todayGame.url; }
+    else { switchMode("review"); if (review && review.ready){ $("importPanel").classList.remove("hidden"); } if (!$("gamesList").children.length) fetchChessComGames(); }
+  } else if (id==="puzzles"){ if (deckDue().length) startDeckRun(); }
+  else if (id==="openings"){
+    if (alt){ switchMode("openings"); opShowLibrary(); }
+    else { var ol = pickOpeningLine(); switchMode("openings"); opStart(ol.o, [ol.l], true); }
+  } else if (id==="coach"){ switchMode("coach"); newGame(); }
+  else if (id==="profile"){ switchMode("stats"); if (!profile) profileFetch(); }
+}
 function renderToday(){
   sessFresh();
   if (todayGameState==="idle") loadTodayGame();
+  $("homeGrid").innerHTML = homeCards().map(function(c){
+    return "<div class=\"hcard" + (c.off ? " off" : "") + "\" role=\"button\" tabindex=\"0\" data-home=\"" + c.id + "\"><span class=\"hi\">" + c.icon + "</span><b>" + c.title +
+      (c.badge ? "<span class=\"hbadge\">" + c.badge + "</span>" : "") + "</b><small>" + c.sub + "</small>" +
+      "<span>" + (c.go ? "<span class=\"hgo\">" + c.go + "</span>" : "") + (c.alt ? " <button class=\"ghost small-btn\" data-home-alt=\"" + c.id + "\">" + c.alt + "</button>" : "") +
+      (c.id==="review" && todayGameState==="ok" ? " <button class=\"ghost small-btn\" data-home-alt=\"review\">Other game</button>" : "") + "</span></div>";
+  }).join("");
+  if (sess.active) $("guidedBox").open = true;
   var steps = sessSteps(), nx = steps.filter(function(s){ return !s.done && !(s.id==="review" && s.blocked); })[0];
   var total = steps.reduce(function(a,s){ return a + s.mins; }, 0);
-  $("todayHead").textContent = nx ? "Today's session: about " + total + " minutes, one step after another." : "Today's session is done.";
+  $("todayHead").textContent = nx ? "About " + total + " minutes: review, puzzles, an opening and a game, in order." : "Today's guided session is done.";
   var html = "";
   steps.forEach(function(s, k){
     var state = s.done ? "done" : (nx && s.id===nx.id) ? "now" : "todo";
@@ -4420,21 +4462,26 @@ function renderToday(){
   });
   $("todaySteps").innerHTML = html;
   var go = $("todayGo");
-  go.textContent = nx ? (sess.active ? "Continue: " : "Start: ") + {review:"review", puzzles:"puzzles", opening:"opening drill", coach:"coach game"}[nx.id] + " ▶" : "All done for today ✓";
+  go.textContent = nx ? (sess.active ? "Continue: " : "Start guided session: ") + {review:"review", puzzles:"puzzles", opening:"opening drill", coach:"coach game"}[nx.id] + " ▶" : "All done for today ✓";
   go.disabled = !nx;
   go.dataset.step = nx ? nx.id : "";
-  $("todayGoNote").textContent = nx ? "The app picks the next step. No menus to choose from." : "Come back tomorrow to keep your streak going.";
+  $("todayGoNote").textContent = nx ? "Optional. Each step leads to the next." : "Come back tomorrow to keep your streak going.";
   var f = profileFocus();
   $("focusCard").innerHTML = "<p class=\"path-kicker\">THIS WEEK'S FOCUS</p>" +
     (f ? "<h3 class=\"focus-h\">" + escHtml(f.title) + "</h3><p class=\"muted\">" + f.text + "</p>"
        : "<h3 class=\"focus-h\">Find your weak spot</h3><p class=\"muted\">Read your recent Chess.com games and I'll pick one thing to work on this week.</p>" +
          "<button class=\"primary\" id=\"focusRead\">Read my games</button>");
+  $("focusCard").classList.toggle("hidden", false);
   var rating = profile && profile.rating;
   $("todayNums").innerHTML = "<div><b>" + (streakDays() ? "🔥 " : "") + streakDays() + "</b><small>day streak</small></div>" +
     "<div><b>" + (rating || "—") + "</b><small>" + (profile && profile.ratingClass ? escHtml(profile.ratingClass) + " now" : "rating") + "</small></div>" +
     "<div><b>1500</b><small>goal</small></div>";
 }
 function onTodayClick(e){
+  var alt = e.target.closest("[data-home-alt]");
+  if (alt){ homeGo(alt.dataset.homeAlt, true); return; }
+  var hc = e.target.closest("[data-home]");
+  if (hc){ homeGo(hc.dataset.home); return; }
   var b = e.target.closest("button");
   if (!b) return;
   if (b.id==="todayGo" && b.dataset.step) sessStart(b.dataset.step);
@@ -4454,7 +4501,7 @@ function renderSessionBar(){
     var nx = steps.filter(function(s){ return !s.done && !(s.id==="review" && s.blocked); })[0];
     html = "<span>✓ Step " + (k+1) + " done.</span><button class=\"primary\" data-sbar=\"next\">" + (nx ? "Next: " + {review:"review", puzzles:"puzzles", opening:"opening drill", coach:"coach game"}[nx.id] + " ▶" : "Finish today ▶") + "</button>";
   } else {
-    html = "<span>Today · step " + (k+1) + " of 4: <b>" + escHtml(cur.title) + "</b></span><button class=\"ghost small-btn\" data-sbar=\"home\">Back to today</button>";
+    html = "<span>Today · step " + (k+1) + " of 4: <b>" + escHtml(cur.title) + "</b></span><button class=\"ghost small-btn\" data-sbar=\"stop\">Leave session</button>";
   }
   bar.innerHTML = html;
   bar.classList.remove("hidden");
@@ -4462,7 +4509,9 @@ function renderSessionBar(){
 function onSessionBarClick(e){
   var b = e.target.closest("button[data-sbar]");
   if (!b) return;
-  if (b.dataset.sbar==="next") sessNext(); else switchMode("today");
+  if (b.dataset.sbar==="next") sessNext();
+  else if (b.dataset.sbar==="stop"){ sess.active = null; sessSave(); renderSessionBar(); }
+  else switchMode("today");
 }
 
 /* --- profile from your Chess.com games --- */
